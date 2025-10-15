@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-clock-history me-2"></i> Mensagens Agendadas</h2>
+        <a href="{{ url_for('cadastrar_mensagem_agendada') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nova Mensagem Agendada
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if not mensagens %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Nenhuma mensagem agendada cadastrada.
+            </div>
+            {% else %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Título</th>
+                            <th>Empresa</th>
+                            <th>Tipo</th>
+                            <th>Próximo Envio</th>
+                            <th>Recorrência</th>
+                            <th>Status</th>
+                            <th>Enviado</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mensagem in mensagens %}
+                        <tr>
+                            <td>
+                                {{ mensagem.titulo }}
+                                {% if mensagem.tipo_envio == 'documentos' %}
+                                <br><small class="text-muted">📎 Documentos</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if mensagem.tipo_envio == 'documentos' and mensagem.empresas_ids %}
+                                    {% set empresa_id = mensagem.empresas_ids.split(',')[0] %}
+                                    {% set empresa = None %}
+                                    
+                                    {# Buscar empresa normal #}
+                                    {% if not empresa %}
+                                        {% for emp in empresas_normal %}
+                                            {% if emp.id == empresa_id|int %}
+                                                {% set empresa = emp %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                    
+                                    {# Buscar empresa MEI #}
+                                    {% if not empresa %}
+                                        {% for emp in empresas_mei %}
+                                            {% if emp.id == empresa_id|int %}
+                                                {% set empresa = emp %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                    
+                                    {% if empresa %}
+                                        <strong>{{ empresa.razao_social }}</strong>
+                                        <br><small class="text-muted">{{ empresa.email }}</small>
+                                    {% else %}
+                                        <span class="text-muted">Empresa ID: {{ empresa_id }}</span>
+                                    {% endif %}
+                                {% elif mensagem.tipo_empresa == 'normal' %}
+                                    <span class="badge bg-primary">Todas Empresas Normais</span>
+                                {% elif mensagem.tipo_empresa == 'mei' %}
+                                    <span class="badge bg-info">Todas Empresas MEI</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Selecionadas</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if mensagem.tipo_envio == 'documentos' %}
+                                <span class="badge bg-info">Documentos</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Mensagem</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ mensagem.data_proximo_envio.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ 'Único' if mensagem.recorrencia == 'unico' else mensagem.recorrencia|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if mensagem.ativo %}success{% else %}secondary{% endif %}">
+                                    {{ 'Ativo' if mensagem.ativo else 'Inativo' }}
+                                </span>
+                            </td>
+                            <td>
+                                {% set agora = now %}
+                                {% set data_envio_passada = mensagem.data_proximo_envio < agora %}
+                                <span class="badge bg-{% if data_envio_passada and not mensagem.ativo %}success{% elif data_envio_passada and mensagem.ativo %}warning{% else %}secondary{% endif %}">
+                                    {% if data_envio_passada and not mensagem.ativo %}
+                                        ✅ Enviado
+                                    {% elif data_envio_passada and mensagem.ativo %}
+                                        ⏳ Pendente
+                                    {% else %}
+                                        🕒 Agendado
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    {% if mensagem.ativo %}
+                                    <a href="{{ url_for('enviar_mensagem_agendada_agora', id=mensagem.id) }}" 
+                                       class="btn btn-sm btn-outline-success" title="Enviar Agora">
+                                        <i class="bi bi-send"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{{ url_for('editar_mensagem_agendada', id=mensagem.id) }}" 
+                                       class="btn btn-sm btn-outline-primary" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{{ url_for('excluir_mensagem_agendada', id=mensagem.id) }}" 
+                                       class="btn btn-sm btn-outline-danger" title="Excluir"
+                                       onclick="return confirm('Tem certeza que deseja excluir esta mensagem agendada?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

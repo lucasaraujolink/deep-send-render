@@ -1,0 +1,20 @@
+node_modules/
+__pycache__/
+*.pyc
+
+# 🔹 Ambiente e variáveis
+.env
+
+# 🔹 Sessões e cache do WhatsApp
+whatsapp-server/.wwebjs_auth/
+whatsapp-server/session/
+whatsapp-server/logs/
+
+# 🔹 Arquivos de banco locais
+*.db
+*.sqlite
+*.sqlite3
+
+# 🔹 Sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Editar Empresa MEI</h1>
+
+<form method="POST" class="mt-4">
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="cnpj" class="form-label">CNPJ</label>
+            <input type="text" class="form-control" id="cnpj" name="cnpj" value="{{ empresa.cnpj }}" required>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="razao_social" class="form-label">Razão Social</label>
+            <input type="text" class="form-control" id="razao_social" name="razao_social" value="{{ empresa.razao_social }}" required>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="cpf" class="form-label">CPF</label>
+            <input type="text" class="form-control" id="cpf" name="cpf" value="{{ empresa.cpf }}" required>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="codigo_acesso" class="form-label">Código de Acesso</label>
+            <input type="text" class="form-control" id="codigo_acesso" name="codigo_acesso" value="{{ empresa.codigo_acesso }}" required>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="numero_parcelamento_sispar" class="form-label">Nº do Parcelamento SISPAR</label>
+            <input type="text" class="form-control" id="numero_parcelamento_sispar" name="numero_parcelamento_sispar" value="{{ empresa.numero_parcelamento_sispar }}" required>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="email" class="form-label">E-mail</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ empresa.email }}" required>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="whatsapp" class="form-label">WhatsApp</label>
+            <input type="text" class="form-control" id="whatsapp" name="whatsapp" value="{{ empresa.whatsapp }}" required>
+        </div>
+    </div>
+    
+    <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+    <a href="{{ url_for('lista_empresas_mei') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+
+<script>
+// Máscaras para CNPJ e CPF
+document.getElementById('cnpj').addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 2) {
+        value = value.substring(0, 2) + '.' + value.substring(2, 5) + '.' + value.substring(5, 8) + '/' + value.substring(8, 12) + '-' + value.substring(12, 14);
+    }
+    this.value = value;
+});
+
+document.getElementById('cpf').addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length > 3) {
+        value = value.substring(0, 3) + '.' + value.substring(3, 6) + '.' + value.substring(6, 9) + '-' + value.substring(9, 11);
+    }
+    this.value = value;
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i> Cadastrar Mensagem Agendada</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" id="mensagemForm">
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <label for="titulo" class="form-label">Título da Mensagem*</label>
+                        <input type="text" class="form-control" id="titulo" name="titulo" required>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <label for="mensagem" class="form-label">Mensagem*</label>
+                        <textarea class="form-control" id="mensagem" name="mensagem" rows="6" required>Prezados,
+
+Gostaríamos de informar que...
+
+Atenciosamente,
+Equipe Contábil</textarea>
+                    </div>
+                </div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <label class="form-label">Selecionar Empresas*</label>
+        <div class="card">
+            <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                <!-- Lista de empresas normais -->
+                <div id="lista_empresas_normal">
+                    {% if empresas_normal %}
+                        {% for empresa in empresas_normal %}
+                        <div class="form-check">
+                            <input class="form-check-input empresa-checkbox" type="checkbox" 
+                                   name="empresas_selecionadas" value="{{ empresa.id }}" 
+                                   id="empresa_{{ empresa.id }}">
+                            <label class="form-check-label" for="empresa_{{ empresa.id }}">
+                                {{ empresa.razao_social }} ({{ empresa.email }})
+                            </label>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-muted">Nenhuma empresa normal cadastrada.</div>
+                    {% endif %}
+                </div>
+                <div class="row mb-3">
+    <div class="col-md-6">
+        <label for="tipo_empresa" class="form-label">Tipo de Empresa*</label>
+        <select class="form-select" id="tipo_empresa" name="tipo_empresa" required onchange="atualizarListaEmpresas()">
+            <option value="normal" {% if mensagem.tipo_empresa == 'normal' %}selected{% endif %}>Todas Empresas Normais</option>
+            <option value="mei" {% if mensagem.tipo_empresa == 'mei' %}selected{% endif %}>Todas Empresas MEI</option>
+            <option value="selecionadas" {% if mensagem.tipo_empresa == 'selecionadas' %}selected{% endif %}>Empresas Selecionadas</option>
+        </select>
+    </div>
+</div>
+                <!-- Lista de empresas MEI -->
+                <div id="lista_empresas_mei" style="display: none;">
+                    {% if empresas_mei %}
+                        {% for empresa in empresas_mei %}
+                        <div class="form-check">
+                            <input class="form-check-input empresa-checkbox" type="checkbox" 
+                                   name="empresas_selecionadas" value="{{ empresa.id }}" 
+                                   id="empresa_mei_{{ empresa.id }}">
+                            <label class="form-check-label" for="empresa_mei_{{ empresa.id }}">
+                                {{ empresa.razao_social }} ({{ empresa.email }})
+                            </label>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-muted">Nenhuma empresa MEI cadastrada.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <small class="text-muted">Selecione as empresas que devem receber esta mensagem</small>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <label for="recorrencia" class="form-label">Recorrência*</label>
+        <select class="form-select" id="recorrencia" name="recorrencia" required>
+            <option value="unico">Envio Único</option>
+            <option value="mensal">Mensal</option>
+            <option value="trimestral">Trimestral</option>
+            <option value="semestral">Semestral</option>
+            <option value="anual">Anual</option>
+        </select>
+    </div>
+</div>
+
+                <!-- Lista de empresas selecionáveis -->
+                <div class="row mb-3" id="empresas_selecionadas_container" style="display: none;">
+                    <div class="col-md-12">
+                        <label class="form-label">Selecionar Empresas*</label>
+                        <div class="card">
+                            <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                                <div id="lista_empresas_normal" style="display: none;">
+                                    {% if empresas_normal %}
+                                        {% for empresa in empresas_normal %}
+                                        <div class="form-check">
+                                            <input class="form-check-input empresa-checkbox" type="checkbox" 
+                                                   name="empresas_selecionadas" value="{{ empresa.id }}" 
+                                                   id="empresa_{{ empresa.id }}">
+                                            <label class="form-check-label" for="empresa_{{ empresa.id }}">
+                                                {{ empresa.razao_social }} ({{ empresa.email }})
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="text-muted">Nenhuma empresa normal cadastrada.</div>
+                                    {% endif %}
+                                </div>
+                                <div id="lista_empresas_mei" style="display: none;">
+                                    {% if empresas_mei %}
+                                        {% for empresa in empresas_mei %}
+                                        <div class="form-check">
+                                            <input class="form-check-input empresa-checkbox" type="checkbox" 
+                                                   name="empresas_selecionadas" value="{{ empresa.id }}" 
+                                                   id="empresa_mei_{{ empresa.id }}">
+                                            <label class="form-check-label" for="empresa_mei_{{ empresa.id }}">
+                                                {{ empresa.razao_social }} ({{ empresa.email }})
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="text-muted">Nenhuma empresa MEI cadastrada.</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Selecione as empresas que devem receber esta mensagem</small>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="data_proximo_envio" class="form-label">Data e Hora do Próximo Envio*</label>
+                        <input type="datetime-local" class="form-control" id="data_proximo_envio" name="data_proximo_envio" required>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <label class="form-label">Canais de Envio*</label>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviar_email" name="enviar_email" checked>
+                            <label class="form-check-label" for="enviar_email">Enviar por E-mail</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviar_whatsapp" name="enviar_whatsapp">
+                            <label class="form-check-label" for="enviar_whatsapp">Enviar por WhatsApp</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{{ url_for('lista_mensagens_agendadas') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Voltar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Salvar Mensagem Agendada
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Definir data/hora mínima como agora
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('data_proximo_envio').min = now.toISOString().slice(0, 16);
+    
+    // Definir valor padrão para 1 hora a partir de agora
+    const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
+    document.getElementById('data_proximo_envio').value = oneHourLater.toISOString().slice(0, 16);
+    
+    // Inicializar o estado das listas de empresas
+    atualizarListaEmpresas();
+});
+
+function atualizarListaEmpresas() {
+    const tipoEmpresa = document.getElementById('tipo_empresa').value;
+    const container = document.getElementById('empresas_selecionadas_container');
+    
+    if (tipoEmpresa === 'selecionadas') {
+        container.style.display = 'block';
+        document.getElementById('lista_empresas_normal').style.display = 'block';
+        document.getElementById('lista_empresas_mei').style.display = 'none';
+    } else if (tipoEmpresa === 'mei') {
+        container.style.display = 'block';
+        document.getElementById('lista_empresas_normal').style.display = 'none';
+        document.getElementById('lista_empresas_mei').style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+// Validação do formulário
+document.getElementById('mensagemForm').addEventListener('submit', function(e) {
+    const tipoEmpresa = document.getElementById('tipo_empresa').value;
+    
+    if (tipoEmpresa === 'selecionadas' || tipoEmpresa === 'mei') {
+        const empresasSelecionadas = document.querySelectorAll('input[name="empresas_selecionadas"]:checked');
+        if (empresasSelecionadas.length === 0) {
+            e.preventDefault();
+            alert('Selecione pelo menos uma empresa para enviar a mensagem.');
+            return false;
+        }
+    }
+    
+    // Validar canais de envio
+    const enviarEmail = document.getElementById('enviar_email').checked;
+    const enviarWhatsapp = document.getElementById('enviar_whatsapp').checked;
+    
+    if (!enviarEmail && !enviarWhatsapp) {
+        e.preventDefault();
+        alert('Selecione pelo menos um canal de envio (E-mail ou WhatsApp).');
+        return false;
+    }
+});
+</script>
+
+<style>
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.card-body {
+    scrollbar-width: thin;
+    scrollbar-color: #dee2e6 #f8f9fa;
+}
+
+.card-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.card-body::-webkit-scrollbar-track {
+    background: #f8f9fa;
+}
+
+.card-body::-webkit-scrollbar-thumb {
+    background-color: #dee2e6;
+    border-radius: 3px;
+}
+</style>
+{% endblock %}

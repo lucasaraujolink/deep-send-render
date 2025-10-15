@@ -1,0 +1,483 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Card de Verificação de Documentos (mantido) -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i> Verificar Documentos por Competência (Normal)</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('verificar_documentos') }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="competencia" class="form-label fw-semibold">Digite a competência (MM/AAAA)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar-date"></i></span>
+                            <input type="text" class="form-control competencia-input" id="competencia" name="competencia" 
+                                pattern="\d{2}/\d{4}" placeholder="Ex: 05/2023" required>
+                        </div>
+                        <div class="invalid-feedback">
+                            Por favor, digite no formato MM/AAAA.
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="submit" class="btn btn-primary w-100 py-2">
+                            <i class="bi bi-search me-1"></i> Verificar Documentos
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Novo: Gerenciador de Atividades Kanban -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0"><i class="bi bi-kanban me-2"></i> Gerenciador de Atividades</h5>
+            <div class="d-flex align-items-center">
+                <!-- Filtro de Empresas -->
+                <div class="me-3">
+                    <select id="filtroEmpresa" class="form-select form-select-sm">
+                        <option value="todas">Todas as Empresas</option>
+                        <option value="geral">Tarefas Gerais</option>
+                        {% for empresa in empresas %}
+                        <option value="normal_{{ empresa.id }}">{{ empresa.razao_social }}</option>
+                        {% endfor %}
+                        {% for empresa_mei in empresas_mei %}
+                        <option value="mei_{{ empresa_mei.id }}">{{ empresa_mei.razao_social }} (MEI)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <a href="{{ url_for('cadastrar_tarefa') }}" class="btn btn-light btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Nova Tarefa
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row" id="kanban-board">
+                <!-- Coluna Pendente -->
+                <div class="col-md-4">
+                    <div class="card border-0 bg-light">
+                        <div class="card-header bg-warning text-dark text-center">
+                            <h6 class="mb-0"><i class="bi bi-clock me-1"></i> Pendente</h6>
+                        </div>
+                        <div class="card-body kanban-column" data-status="pendente" style="min-height: 400px;">
+                            <div class="d-flex justify-content-center align-items-center h-100">
+                                <div class="spinner-border text-warning" role="status">
+                                    <span class="visually-hidden">Carregando...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Coluna Em Andamento -->
+                <div class="col-md-4">
+                    <div class="card border-0 bg-light">
+                        <div class="card-header bg-info text-white text-center">
+                            <h6 class="mb-0"><i class="bi bi-play-circle me-1"></i> Em Andamento</h6>
+                        </div>
+                        <div class="card-body kanban-column" data-status="em_andamento" style="min-height: 400px;">
+                            <div class="d-flex justify-content-center align-items-center h-100">
+                                <div class="spinner-border text-info" role="status">
+                                    <span class="visually-hidden">Carregando...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Coluna Concluída -->
+                <div class="col-md-4">
+                    <div class="card border-0 bg-light">
+                        <div class="card-header bg-success text-white text-center">
+                            <h6 class="mb-0"><i class="bi bi-check-circle me-1"></i> Concluída</h6>
+                        </div>
+                        <div class="card-body kanban-column" data-status="concluida" style="min-height: 400px;">
+                            <div class="d-flex justify-content-center align-items-center h-100">
+                                <div class="spinner-border text-success" role="status">
+                                    <span class="visually-hidden">Carregando...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para visualizar tarefa -->
+<div class="modal fade" id="tarefaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tarefaModalLabel">Detalhes da Tarefa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="tarefaModalBody">
+                <!-- Conteúdo será preenchido via JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <a href="#" class="btn btn-primary" id="editarTarefaBtn">Editar Tarefa</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Máscara para competência
+    const competenciaInputs = document.querySelectorAll('.competencia-input');
+    competenciaInputs.forEach(input => {
+        input.addEventListener('input', function() {
+            let value = this.value.replace(/\D/g, '');
+            if (value.length > 2) {
+                value = value.substring(0, 2) + '/' + value.substring(2, 6);
+            }
+            this.value = value;
+        });
+    });
+
+    // Elementos do filtro
+    const filtroEmpresa = document.getElementById('filtroEmpresa');
+    let todasTarefas = []; // Armazenar todas as tarefas para filtragem
+
+    // Carregar tarefas do Kanban
+    carregarKanban();
+
+    // Evento para filtrar tarefas
+    filtroEmpresa.addEventListener('change', function() {
+        filtrarTarefas(this.value);
+    });
+
+    function carregarKanban() {
+        fetch('/api/tarefas')
+            .then(response => response.json())
+            .then(tarefas => {
+                todasTarefas = tarefas; // Armazenar todas as tarefas
+                exibirTarefas(tarefas);
+                inicializarDragAndDrop();
+            })
+            .catch(error => {
+                console.error('Erro ao carregar tarefas:', error);
+            });
+    }
+
+    function filtrarTarefas(filtro) {
+        console.log('Filtrando por:', filtro);
+        console.log('Total de tarefas:', todasTarefas.length);
+
+        if (filtro === 'todas') {
+            exibirTarefas(todasTarefas);
+            return;
+        }
+
+        let tarefasFiltradas = [];
+        
+        if (filtro === 'geral') {
+            // Filtrar apenas tarefas gerais (sem empresa específica)
+            tarefasFiltradas = todasTarefas.filter(tarefa => 
+                !tarefa.empresa_id && !tarefa.empresa_mei_id
+            );
+        } else {
+            // Filtrar por empresa específica
+            const [tipo, id] = filtro.split('_');
+            const empresaId = parseInt(id);
+            
+            console.log(`Tipo: ${tipo}, ID: ${empresaId}`);
+            
+            if (tipo === 'normal') {
+                tarefasFiltradas = todasTarefas.filter(tarefa => 
+                    tarefa.empresa_id === empresaId
+                );
+            } else if (tipo === 'mei') {
+                tarefasFiltradas = todasTarefas.filter(tarefa => 
+                    tarefa.empresa_mei_id === empresaId
+                );
+            }
+        }
+        
+        console.log('Tarefas filtradas:', tarefasFiltradas.length);
+        exibirTarefas(tarefasFiltradas);
+    }
+
+    function exibirTarefas(tarefas) {
+        // Limpar colunas
+        document.querySelectorAll('.kanban-column').forEach(col => {
+            col.innerHTML = '';
+        });
+
+        // Adicionar tarefas às colunas
+        tarefas.forEach(tarefa => {
+            const coluna = document.querySelector(`.kanban-column[data-status="${tarefa.status}"]`);
+            if (coluna) {
+                coluna.appendChild(criarCardTarefa(tarefa));
+            }
+        });
+
+        // Adicionar funcionalidade de drag and drop
+        inicializarDragAndDrop();
+    }
+
+    function criarCardTarefa(tarefa) {
+        const card = document.createElement('div');
+        card.className = 'card mb-3 tarefa-card';
+        card.draggable = true;
+        card.dataset.tarefaId = tarefa.id;
+        card.dataset.empresaId = tarefa.empresa_id || '';
+        card.dataset.empresaMeiId = tarefa.empresa_mei_id || '';
+        
+        // Determinar cor da borda baseada na prioridade
+        let bordaCor = '';
+        if (tarefa.prioridade === 'alta') bordaCor = 'border-danger';
+        else if (tarefa.prioridade === 'media') bordaCor = 'border-warning';
+        else bordaCor = 'border-info';
+
+        // Determinar texto e cor da prioridade
+        let textoPrioridade = '';
+        let corTextoPrioridade = '';
+        if (tarefa.prioridade === 'alta') {
+            textoPrioridade = 'ALTA';
+            corTextoPrioridade = 'text-danger fw-bold';
+        } else if (tarefa.prioridade === 'media') {
+            textoPrioridade = 'MÉDIA';
+            corTextoPrioridade = 'text-warning fw-bold';
+        } else {
+            textoPrioridade = 'BAIXA';
+            corTextoPrioridade = 'text-info fw-bold';
+        }
+
+        card.innerHTML = `
+            <div class="card-body p-3 ${bordaCor}" style="border-left: 4px solid ${tarefa.cor}; cursor: pointer;">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="card-title mb-0 flex-grow-1">${tarefa.titulo}</h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary border-0" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/tarefa/editar/${tarefa.id}"><i class="bi bi-pencil me-2"></i>Editar</a></li>
+                            <li><a class="dropdown-item text-danger" href="/tarefa/excluir/${tarefa.id}" onclick="return confirm('Tem certeza que deseja excluir esta tarefa?')"><i class="bi bi-trash me-2"></i>Excluir</a></li>
+                        </ul>
+                    </div>
+                </div>
+                ${tarefa.descricao ? `<p class="card-text small text-muted">${tarefa.descricao}</p>` : ''}
+                
+                <!-- Linha da Prioridade -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="${corTextoPrioridade}">
+                        <i class="bi bi-flag me-1"></i>Prioridade: ${textoPrioridade}
+                    </small>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        <i class="bi bi-building me-1"></i>${tarefa.empresa_nome}
+                    </small>
+                    ${tarefa.prazo ? `<small class="text-muted"><i class="bi bi-clock me-1"></i>${tarefa.prazo}</small>` : ''}
+                </div>
+            </div>
+        `;
+
+        // Adicionar evento de clique para abrir modal
+        card.addEventListener('click', function(e) {
+            if (!e.target.closest('.dropdown')) {
+                abrirModalTarefa(tarefa);
+            }
+        });
+
+        return card;
+    }
+
+    function inicializarDragAndDrop() {
+        const tarefas = document.querySelectorAll('.tarefa-card');
+        const colunas = document.querySelectorAll('.kanban-column');
+
+        tarefas.forEach(tarefa => {
+            tarefa.addEventListener('dragstart', function(e) {
+                e.dataTransfer.setData('text/plain', tarefa.dataset.tarefaId);
+                setTimeout(() => tarefa.classList.add('dragging'), 0);
+            });
+
+            tarefa.addEventListener('dragend', function() {
+                tarefa.classList.remove('dragging');
+            });
+        });
+
+        colunas.forEach(coluna => {
+            coluna.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                const dragging = document.querySelector('.dragging');
+                if (dragging) {
+                    const afterElement = getDragAfterElement(coluna, e.clientY);
+                    if (afterElement) {
+                        coluna.insertBefore(dragging, afterElement);
+                    } else {
+                        coluna.appendChild(dragging);
+                    }
+                }
+            });
+
+            coluna.addEventListener('drop', function(e) {
+                e.preventDefault();
+                const tarefaId = e.dataTransfer.getData('text/plain');
+                const novoStatus = coluna.dataset.status;
+                
+                // Atualizar status no servidor
+                fetch(`/tarefa/atualizar_status/${tarefaId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ status: novoStatus })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        console.error('Erro ao atualizar status:', data.error);
+                        carregarKanban(); // Recarregar se houve erro
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    carregarKanban(); // Recarregar se houve erro
+                });
+            });
+        });
+    }
+
+    function getDragAfterElement(container, y) {
+        const draggableElements = [...container.querySelectorAll('.tarefa-card:not(.dragging)')];
+        
+        return draggableElements.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            const offset = y - box.top - box.height / 2;
+            
+            if (offset < 0 && offset > closest.offset) {
+                return { offset: offset, element: child };
+            } else {
+                return closest;
+            }
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    function abrirModalTarefa(tarefa) {
+        document.getElementById('tarefaModalLabel').textContent = tarefa.titulo;
+        document.getElementById('editarTarefaBtn').href = `/tarefa/editar/${tarefa.id}`;
+        
+        // Determinar texto e cor da prioridade para o modal
+        let textoPrioridadeModal = '';
+        let corTextoPrioridadeModal = '';
+        if (tarefa.prioridade === 'alta') {
+            textoPrioridadeModal = 'ALTA';
+            corTextoPrioridadeModal = 'text-danger fw-bold';
+        } else if (tarefa.prioridade === 'media') {
+            textoPrioridadeModal = 'MÉDIA';
+            corTextoPrioridadeModal = 'text-warning fw-bold';
+        } else {
+            textoPrioridadeModal = 'BAIXA';
+            corTextoPrioridadeModal = 'text-info fw-bold';
+        }
+
+        const modalBody = document.getElementById('tarefaModalBody');
+        modalBody.innerHTML = `
+            <div class="row">
+                <div class="col-md-8">
+                    <h6>Descrição:</h6>
+                    <p>${tarefa.descricao || 'Nenhuma descrição fornecida.'}</p>
+                    
+                    <h6>Detalhes:</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <strong>Prioridade:</strong> 
+                            <span class="${corTextoPrioridadeModal} fs-6">
+                                <i class="bi bi-flag-fill me-1"></i>${textoPrioridadeModal}
+                            </span>
+                        </li>
+                        <li class="mb-2">
+                            <strong>Status:</strong> 
+                            <span class="badge bg-${tarefa.status === 'pendente' ? 'warning' : tarefa.status === 'em_andamento' ? 'info' : 'success'}">
+                                ${tarefa.status}
+                            </span>
+                        </li>
+                        <li class="mb-2"><strong>Empresa:</strong> ${tarefa.empresa_nome}</li>
+                        <li class="mb-2"><strong>Data de Criação:</strong> ${tarefa.data_criacao}</li>
+                        ${tarefa.prazo ? `<li class="mb-2"><strong>Prazo:</strong> ${tarefa.prazo}</li>` : ''}
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Cor da Tarefa</h6>
+                        </div>
+                        <div class="card-body text-center">
+                            <div style="width: 100px; height: 100px; background-color: ${tarefa.cor}; margin: 0 auto; border-radius: 8px;"></div>
+                            <small class="text-muted mt-2 d-block">${tarefa.cor}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const modal = new bootstrap.Modal(document.getElementById('tarefaModal'));
+        modal.show();
+    }
+
+    // Validação do formulário
+    const forms = document.querySelectorAll('form');
+    Array.from(forms).forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+});
+</script>
+
+<style>
+.kanban-column {
+    min-height: 400px;
+    transition: all 0.3s ease;
+}
+
+.tarefa-card {
+    transition: all 0.3s ease;
+    cursor: grab;
+}
+
+.tarefa-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.tarefa-card.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.kanban-column.drag-over {
+    background-color: rgba(0, 123, 255, 0.1);
+    border: 2px dashed #007bff;
+}
+
+.card-body {
+    border-radius: 0.5rem;
+}
+
+/* Melhorar a visualização das colunas */
+.bg-light {
+    background-color: #f8f9fa !important;
+}
+
+/* Estilo para o filtro */
+#filtroEmpresa {
+    width: 250px;
+}
+</style>
+{% endblock %}

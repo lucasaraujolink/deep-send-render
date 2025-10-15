@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-plus-square me-2"></i>Cadastrar Nova Tarefa</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label for="titulo" class="form-label fw-semibold">Título da Tarefa</label>
+                                <input type="text" class="form-control" id="titulo" name="titulo" required>
+                            </div>
+                            
+                            <div class="col-md-12">
+                                <label for="descricao" class="form-label fw-semibold">Descrição</label>
+                                <textarea class="form-control" id="descricao" name="descricao" rows="3"></textarea>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="prioridade" class="form-label fw-semibold">Prioridade</label>
+                                <select class="form-select" id="prioridade" name="prioridade">
+                                    <option value="baixa">Baixa</option>
+                                    <option value="media" selected>Média</option> 
+                                    <option value="alta">Alta</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="cor" class="form-label fw-semibold">Cor</label>
+                                <select class="form-select" id="cor" name="cor">
+                                    {% set cores = [
+                                        ('#FF6B6B', 'Vermelho'),
+                                        ('#4ECDC4', 'Verde Água'),
+                                        ('#45B7D1', 'Azul Claro'),
+                                        ('#FFA07A', 'Salmão'),
+                                        ('#98D8C8', 'Verde Menta'),
+                                        ('#F7DC6F', 'Amarelo Claro'),
+                                        ('#BB8FCE', 'Lavanda'),
+                                        ('#85C1E9', 'Azul Céu'),
+                                        ('#F8C471', 'Laranja Claro'),
+                                        ('#D7BDE2', 'Lilás')
+                                    ] %}
+                                    {% for valor, nome in cores %}
+                                    <option value="{{ valor }}" {% if loop.first %}selected{% endif %} style="background-color: {{ valor }}; color: white; font-weight: bold;">{{ nome }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="prazo" class="form-label fw-semibold">Prazo (Opcional)</label>
+                                <input type="date" class="form-control" id="prazo" name="prazo">
+                            </div>
+                            
+                            <!-- NOVA SEÇÃO: RECORRÊNCIA -->
+                            <div class="col-md-6">
+                                <label for="recorrencia" class="form-label fw-semibold">Recorrência</label>
+                                <select class="form-select" id="recorrencia" name="recorrencia">
+                                    <option value="nenhuma">Nenhuma</option>
+                                    <option value="diaria">Diária</option>
+                                    <option value="semanal">Semanal</option>
+                                    <option value="mensal">Mensal</option>
+                                    <option value="trimestral">Trimestral</option>
+                                    <option value="semestral">Semestral</option>
+                                    <option value="anual">Anual</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6" id="dia_semana_container" style="display: none;">
+                                <label for="dia_semana" class="form-label fw-semibold">Dia da Semana</label>
+                                <select class="form-select" id="dia_semana" name="dia_semana">
+                                    <option value="segunda">Segunda-feira</option>
+                                    <option value="terca">Terça-feira</option>
+                                    <option value="quarta">Quarta-feira</option>
+                                    <option value="quinta">Quinta-feira</option>
+                                    <option value="sexta">Sexta-feira</option>
+                                    <option value="sabado">Sábado</option>
+                                    <option value="domingo">Domingo</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6" id="data_recorrencia_container" style="display: none;">
+                                <label for="data_recorrencia" class="form-label fw-semibold">Data de Recorrência</label>
+                                <input type="date" class="form-control" id="data_recorrencia" name="data_recorrencia">
+                            </div>
+                            
+                            <!-- Seleção múltipla para empresas normais -->
+                            <div class="col-md-6">
+                                <label for="empresas_ids" class="form-label fw-semibold">
+                                    Vincular à Empresas (Normal)
+                                    <small class="text-muted">(Ctrl+click para selecionar múltiplas)</small>
+                                </label>
+                                <select class="form-select" id="empresas_ids" name="empresas_ids" multiple size="4">
+                                    {% for empresa in empresas %}
+                                    <option value="{{ empresa.id }}">{{ empresa.razao_social }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">
+                                    Segure Ctrl (ou Cmd no Mac) para selecionar múltiplas empresas
+                                </div>
+                            </div>
+                            
+                            <!-- Seleção múltipla para empresas MEI -->
+                            <div class="col-md-6">
+                                <label for="empresas_mei_ids" class="form-label fw-semibold">
+                                    Vincular à Empresas (MEI)
+                                    <small class="text-muted">(Ctrl+click para selecionar múltiplas)</small>
+                                </label>
+                                <select class="form-select" id="empresas_mei_ids" name="empresas_mei_ids" multiple size="4">
+                                    {% for empresa in empresas_mei %}
+                                    <option value="{{ empresa.id }}">{{ empresa.razao_social }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">
+                                    Segure Ctrl (ou Cmd no Mac) para selecionar múltiplas empresas
+                                </div>
+                            </div>
+
+                            <!-- Contador de empresas selecionadas -->
+                            <div class="col-12">
+                                <div class="alert alert-info py-2">
+                                    <small>
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        <span id="contador-empresas">0 empresas normais</span> | 
+                                        <span id="contador-empresas-mei">0 empresas MEI</span> selecionadas
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary">Cadastrar Tarefa</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const empresasSelect = document.getElementById('empresas_ids');
+    const empresasMeiSelect = document.getElementById('empresas_mei_ids');
+    const contadorEmpresas = document.getElementById('contador-empresas');
+    const contadorEmpresasMei = document.getElementById('contador-empresas-mei');
+    const recorrenciaSelect = document.getElementById('recorrencia');
+    const diaSemanaContainer = document.getElementById('dia_semana_container');
+    const dataRecorrenciaContainer = document.getElementById('data_recorrencia_container');
+
+    function atualizarContadores() {
+        const empresasSelecionadas = Array.from(empresasSelect.selectedOptions).length;
+        const empresasMeiSelecionadas = Array.from(empresasMeiSelect.selectedOptions).length;
+        
+        contadorEmpresas.textContent = `${empresasSelecionadas} empresas normais`;
+        contadorEmpresasMei.textContent = `${empresasMeiSelecionadas} empresas MEI`;
+    }
+
+    function atualizarCamposRecorrencia() {
+        const recorrencia = recorrenciaSelect.value;
+        
+        // Esconder todos os campos primeiro
+        diaSemanaContainer.style.display = 'none';
+        dataRecorrenciaContainer.style.display = 'none';
+        
+        // Mostrar campos baseados na recorrência selecionada
+        if (recorrencia === 'semanal') {
+            diaSemanaContainer.style.display = 'block';
+        } else if (['mensal', 'trimestral', 'semestral', 'anual'].includes(recorrencia)) {
+            dataRecorrenciaContainer.style.display = 'block';
+        }
+    }
+
+    empresasSelect.addEventListener('change', atualizarContadores);
+    empresasMeiSelect.addEventListener('change', atualizarContadores);
+    recorrenciaSelect.addEventListener('change', atualizarCamposRecorrencia);
+    
+    // Inicializar contadores e campos de recorrência
+    atualizarContadores();
+    atualizarCamposRecorrencia();
+});
+</script>
+
+<style>
+.form-select[multiple] {
+    min-height: 120px;
+}
+</style>
+{% endblock %}

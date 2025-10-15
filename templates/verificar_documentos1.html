@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i class="bi bi-file-earmark-check text-primary me-2"></i>Status dos Documentos
+            </h2>
+            <p class="text-muted mb-0">Competência: <span class="badge bg-primary">{{ competencia }}</span></p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Voltar
+        </a>
+    </div>
+
+
+<!-- Seção de Processamento Automático de Documentos -->
+<div class="card shadow-sm mb-4 border-0">
+    <div class="card-header bg-info text-white py-3">
+        <h5 class="mb-0">
+            <i class="bi bi-gear-fill me-2"></i> Processamento Automático de Documentos
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('processar_documentos') }}">
+            <div class="row align-items-end">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label for="caminho" class="form-label fw-semibold">Caminho do Diretório:</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-folder"></i></span>
+                            <input type="text" class="form-control" id="caminho" name="caminho" 
+                                   placeholder="Ex: C:\Users\seu_usuario\Documents\Documentos" required>
+                        </div>
+                        <div class="form-text">
+                            Informe o caminho completo da pasta principal. O sistema buscará PDFs em todas as subpastas.
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label for="competencia_processar" class="form-label fw-semibold">Competência:</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                            <input type="text" class="form-control" id="competencia_processar" name="competencia" 
+                                   value="{{ competencia }}" required pattern="\d{2}/\d{4}">
+                        </div>
+                        <div class="form-text">Formato: MM/AAAA</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label for="filtro_categoria" class="form-label fw-semibold">Filtrar por Categoria:</label>
+                        <select class="form-select" id="filtro_categoria" name="filtro_categoria">
+                            <option value="Todos" selected>Todas as Categorias</option>
+                            <option value="FGTS">FGTS</option>
+                            <option value="Folha de Pagamento">Folha de Pagamento</option>
+                            <option value="Contracheque">Contracheque</option>
+                            <option value="Simples Nacional">Simples Nacional</option>
+                            <option value="INSS">INSS</option>
+                            <option value="Parcelamento">Parcelamento</option>
+                            <option value="Honorários">Honorários</option>
+                            <option value="Notas Fiscais">Notas Fiscais</option>
+                        </select>
+                        <div class="form-text">Selecione uma categoria específica</div>
+                    </div>
+                </div>
+               <div class="col-md-2 d-flex align-items-end">
+    <button 
+        type="submit" 
+        class="btn btn-primary w-100 d-flex align-items-center justify-content-center shadow-sm" 
+        style="height: 45px; font-weight: 600; border-radius: 8px;">
+        <i class="bi bi-play-fill me-2 fs-5"></i> Processar
+    </button>
+</div>
+
+                </div>
+            </div>
+        </form>
+        
+        <div class="alert alert-info mt-3">
+            <i class="bi bi-info-circle me-2"></i> 
+            <strong>Busca Recursiva:</strong> O sistema irá procurar arquivos PDF em todas as subpastas do diretório informado.
+            <span id="filtro-info" class="d-none"><br><strong>Filtro Ativo:</strong> Apenas documentos da categoria selecionada serão processados.</span>
+        </div>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% if category == 'processamento' %}
+                        <div class="alert alert-info mt-3">
+                            <i class="bi bi-info-circle me-2"></i> {{ message }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+</div>
+    {% if session.get('documentos_processados') %}
+<div class="card shadow-sm mb-4 border-0">
+    <div class="card-header bg-success text-white py-3">
+        <h5 class="mb-0">
+            <i class="bi bi-check-circle me-2"></i> Documentos Processados - Prontos para Envio
+            {% if session.get('filtro_categoria_aplicado') and session.get('filtro_categoria_aplicado') != 'Todos' %}
+            <span class="badge bg-warning ms-2">Filtro: {{ session.get('filtro_categoria_aplicado') }}</span>
+            {% endif %}
+        </h5>
+    </div>
+        <div class="card-body">
+            {% for empresa_id, documentos in session['documentos_processados'].items() %}
+                {% if documentos %}
+                <div class="mb-4">
+                    <h6 class="border-bottom pb-2">{{ documentos[0].empresa_nome }}</h6>
+                    <div class="list-group">
+                        {% for doc in documentos %}
+                        <div class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <span class="badge bg-primary mb-2">{{ doc.categoria }}</span>
+                                    <h6 class="mb-1">{{ doc.nome_arquivo }}</h6>
+                                    {% if doc.pasta_origem %}
+                                    <small class="text-muted">
+                                        <i class="bi bi-folder me-1"></i> Pasta: {{ doc.pasta_origem }}
+                                    </small>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end ms-3">
+                                    <small class="d-block text-muted mb-1">Venc: {{ doc.vencimento }}</small>
+                                    {% if doc.pasta_origem %}
+                                    <small class="text-muted">
+                                        <i class="bi bi-hdd me-1"></i> {{ doc.caminho|truncate(30) }}
+                                    </small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Nenhum documento processado para esta empresa.
+                </div>
+                {% endif %}
+            {% endfor %}
+            
+            <div class="d-flex gap-2 mt-3">
+                <form method="POST" action="{{ url_for('enviar_documentos_processados') }}">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-send-check me-1"></i> Salvar e Ir para Envio
+                    </button>
+                </form>
+                <a href="{{ url_for('limpar_processamento') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i> Limpar Processamento
+                </a>
+            </div>
+            <div class="mt-3 text-muted">
+                <small><i class="bi bi-info-circle me-1"></i> Os documentos serão salvos e você será redirecionado para a página de envio.</small>
+                <br>
+                <small><i class="bi bi-info-circle me-1"></i> Buscando em todas em todas as subpastas do diretório informado.</small>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="bi bi-bookmark-star me-2"></i>Legenda</h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-3">
+                <div><span class="badge bg-success p-2"><i class="bi bi-check-lg me-1"></i> Documento enviado</span></div>
+                <div><span class="badge bg-danger p-2"><i class="bi bi-x-lg me-1"></i> Documento pendente</span></div>
+            </div>
+            <div class="mt-2 text-muted">
+                <small><i class="bi bi-mouse me-1"></i>Clique nos ícones para alterar o status</small>
+            </div>
+        </div>
+    </div>
+<!-- Filtros com JavaScript -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-funnel me-2"></i> Filtros
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-end">
+                <div class="row align-items-end">
+    <div class="col-md-6">
+        <div class="mb-3">
+            <label for="filtro_empresa" class="form-label fw-semibold">Filtrar por nome da empresa:</label>
+            <input type="text" class="form-control" id="filtro_empresa" placeholder="Digite o nome da empresa">
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Filtrar por status:</label>
+            <div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="filtro_pendentes" value="true">
+                    <label class="form-check-label" for="filtro_pendentes">
+                        Mostrar apenas pendências (❌)
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Botão processar abaixo dos filtros -->
+<div class="text-end mt-3">
+    <button 
+        type="submit" 
+        class="btn btn-primary px-4 py-2 shadow-sm d-inline-flex align-items-center justify-content-center" 
+        style="font-weight: 600; border-radius: 8px;">
+        <i class="bi bi-play-fill me-2 fs-5"></i> Processar
+    </button>
+</div>
+
+</div>
+            </div>
+        </div>
+    </div>
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="tabela-documentos">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Empresa</th>
+                            {% for categoria in categorias %}
+                            <th class="text-center">{{ categoria }}</th>
+                            {% endfor %}
+                            <th class="text-center pe-4">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for empresa in empresas %}
+                        <tr class="empresa-row {% if loop.index % 2 == 0 %}table-light{% else %}table-default{% endif %}" 
+                            data-empresa-nome="{{ empresa.razao_social|lower }}">
+                            <td class="ps-4 fw-semibold">{{ empresa.razao_social }}</td>
+                            {% for categoria in categorias %}
+                            <td class="text-center fs-5">
+                                <span class="status-icon" 
+                                      data-empresa-id="{{ empresa.id }}" 
+                                      data-categoria="{{ categoria }}"
+                                      data-competencia="{{ competencia }}"
+                                      style="cursor: pointer;">
+                                    {{ empresa.documentos[categoria] }}
+                                </span>
+                            </td>
+                            {% endfor %}
+                            <td class="text-center pe-4">
+                                <a href="{{ url_for('upload') }}?empresa={{ empresa.id }}&competencia={{ competencia }}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="bi bi-upload me-1"></i> Upload
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div id="nenhum-resultado" class="text-center py-4 d-none">
+                <div class="text-muted">
+                    <i class="bi bi-search display-6 d-block mb-2"></i>
+                    Nenhuma empresa encontrada com os filtros aplicados.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Mostrar/ocultar informação do filtro de categoria
+const filtroCategoria = document.getElementById('filtro_categoria');
+const filtroInfo = document.getElementById('filtro-info');
+
+filtroCategoria.addEventListener('change', function() {
+    if (this.value !== 'Todos') {
+        filtroInfo.classList.remove('d-none');
+    } else {
+        filtroInfo.classList.add('d-none');
+    }
+});
+
+// Inicializar estado do filtro
+if (filtroCategoria.value !== 'Todos') {
+    filtroInfo.classList.remove('d-none');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const alternarStatus = async (iconElement) => {
+        const empresaId = iconElement.dataset.empresaId;
+        const categoria = iconElement.dataset.categoria;
+        const competencia = iconElement.dataset.competencia;
+        const statusAtual = iconElement.textContent.trim();
+        const novoStatus = statusAtual === '✅' ? 'ausente' : 'presente';
+        
+        // Feedback visual
+        iconElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        
+        try {
+            const response = await fetch('/alterar_status_documento', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    empresa_id: empresaId,
+                    competencia: competencia,
+                    categoria: categoria,
+                    status: novoStatus
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Resposta:', data);
+            
+            if (data.success) {
+                iconElement.textContent = data.novo_icone;
+                // Efeito visual de atualização
+                iconElement.closest('td').classList.add('bg-updated');
+                setTimeout(() => {
+                    iconElement.closest('td').classList.remove('bg-updated');
+                }, 1000);
+            } else {
+                throw new Error(data.error || 'Erro ao alterar status');
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            // Restaura o ícone original
+            iconElement.textContent = statusAtual;
+            // Mostra feedback visual do erro
+            iconElement.closest('td').classList.add('bg-danger', 'bg-opacity-10');
+            setTimeout(() => {
+                iconElement.closest('td').classList.remove('bg-danger', 'bg-opacity-10');
+            }, 2000);
+        }
+    };
+
+    // Configura os cliques nos ícones
+    document.querySelectorAll('.status-icon').forEach(icon => {
+        icon.style.cursor = 'pointer';
+        icon.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            alternarStatus(icon);
+        });
+    });
+
+    // Filtros com JavaScript puro
+    const filtroEmpresa = document.getElementById('filtro_empresa');
+    const filtroPendentes = document.getElementById('filtro_pendentes');
+    const btnLimparFiltros = document.getElementById('btn_limpar_filtros');
+    const empresaRows = document.querySelectorAll('.empresa-row');
+    const nenhumResultado = document.getElementById('nenhum-resultado');
+    const tabelaDocumentos = document.getElementById('tabela-documentos');
+
+    function aplicarFiltros() {
+        const textoFiltro = filtroEmpresa.value.toLowerCase();
+        const apenasPendentes = filtroPendentes.checked;
+        
+        let resultadosEncontrados = 0;
+        
+        empresaRows.forEach(row => {
+            const nomeEmpresa = row.getAttribute('data-empresa-nome');
+            const correspondeTexto = nomeEmpresa.includes(textoFiltro);
+            
+            let temPendencias = false;
+            if (apenasPendentes) {
+                const statusIcons = row.querySelectorAll('.status-icon');
+                temPendencias = Array.from(statusIcons).some(icon => icon.textContent.includes('❌'));
+            }
+            
+            // Mostrar linha se corresponder aos filtros
+            const deveMostrar = correspondeTexto && (!apenasPendentes || temPendencias);
+            row.style.display = deveMostrar ? '' : 'none';
+            
+            if (deveMostrar) resultadosEncontrados++;
+        });
+        
+        // Mostrar mensagem se não houver resultados
+        if (resultadosEncontrados === 0) {
+            nenhumResultado.classList.remove('d-none');
+            tabelaDocumentos.classList.add('d-none');
+        } else {
+            nenhumResultado.classList.add('d-none');
+            tabelaDocumentos.classList.remove('d-none');
+        }
+    }
+
+    // Event listeners para os filtros
+    filtroEmpresa.addEventListener('input', aplicarFiltros);
+    filtroPendentes.addEventListener('change', aplicarFiltros);
+    
+    // Botão para limpar filtros
+    btnLimparFiltros.addEventListener('click', function() {
+        filtroEmpresa.value = '';
+        filtroPendentes.checked = false;
+        aplicarFiltros();
+    });
+});
+</script>
+
+<style>
+.bg-updated {
+    background-color: rgba(25, 135, 84, 0.1);
+    transition: background-color 0.5s ease;
+}
+.status-icon {
+    transition: transform 0.2s;
+    display: inline-block;
+    min-width: 24px;
+}
+.status-icon:hover {
+    transform: scale(1.2);
+}
+.card {
+    border-radius: 0.75rem;
+}
+.table th {
+    border-top: none;
+    font-weight: 600;
+    padding: 1rem 0.5rem;
+}
+.table td {
+    padding: 1rem 0.5rem;
+    vertical-align: middle;
+}
+/* Estilo para linhas zebradas */
+.table tbody tr:nth-child(even) {
+    background-color: #dee2e6;
+}
+.table tbody tr:nth-child(odd) {
+    background-color: #ffffff;
+}
+</style>
+{% endblock %}

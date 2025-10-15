@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-folder2-open"></i> Processar Documentos Automaticamente
+        </h2>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Processar Documentos de um Diretório</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="caminho" class="form-label">Caminho do Diretório:</label>
+                    <input type="text" class="form-control" id="caminho" name="caminho" 
+                           placeholder="Ex: C:\Users\seu_usuario\Documents\Documentos" required>
+                    <div class="form-text">Informe o caminho completo da pasta onde estão os arquivos PDF</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="competencia" class="form-label">Competência:</label>
+                    <input type="text" class="form-control" id="competencia" name="competencia" 
+                           placeholder="MM/AAAA" required pattern="\d{2}/\d{4}">
+                    <div class="form-text">Formato: MM/AAAA (ex: 06/2025)</div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-play-fill"></i> Executar Processamento
+                </button>
+            </form>
+            
+            <hr>
+            
+            <h6>Como funciona:</h6>
+            <ul>
+                <li>O sistema irá ler todos os arquivos PDF no diretório especificado</li>
+                <li>Identificará automaticamente o tipo de documento com base no conteúdo</li>
+                <li>Associará cada documento à empresa correspondente</li>
+                <li>Os documentos processados serão enviados para a página de envio</li>
+            </ul>
+            
+            <h6>Tipos de documentos reconhecidos:</h6>
+            <ul>
+                <li>Contracheque (palavras-chave: folha, contracheque, salário)</li>
+                <li>FGTS (palavras-chave: fgts)</li>
+                <li>Simples Nacional (palavras-chave: simples, das)</li>
+                <li>INSS (palavras-chave: inss, cp seguros, cp segurados)</li>
+                <li>Honorários (palavras-chave: honorário, honorarios, honorários)</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

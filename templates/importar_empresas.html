@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Importar Empresas</h1>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h5 class="card-title">Instruções</h5>
+        <p>Faça o upload de um arquivo Excel (.xlsx ou .xls) com as seguintes colunas:</p>
+        <ul>
+            <li><strong>cpf_cnpj</strong>: CPF ou CNPJ (apenas números)</li>
+            <li><strong>razao_social</strong>: Nome da empresa ou pessoa</li>
+            <li><strong>email</strong>: E-mail para contato</li>
+            <li><strong>whatsapp</strong>: Número do WhatsApp com DDD</li>
+        </ul>
+        <p>O sistema determinará automaticamente se é CPF ou CNPJ com base no número de dígitos.</p>
+        
+        <a href="{{ url_for('static', filename='modelo_importacao.xlsx') }}" class="btn btn-outline-primary btn-sm">
+            📥 Baixar Modelo
+        </a>
+    </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data" class="mt-4">
+    <div class="mb-3">
+        <label for="arquivo" class="form-label">Arquivo Excel</label>
+        <input type="file" class="form-control" id="arquivo" name="arquivo" accept=".xlsx,.xls" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Importar</button>
+    <a href="{{ url_for('lista_empresas') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}

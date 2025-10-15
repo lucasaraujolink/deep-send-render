@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Cadastrar Empresa</h1>
+
+<form method="POST" class="mt-4">
+    <div class="mb-3">
+        <label for="tipo" class="form-label">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo" required>
+            <option value="CNPJ">CNPJ</option>
+            <option value="CPF">CPF</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label for="cpf_cnpj" class="form-label">CPF/CNPJ</label>
+        <input type="text" class="form-control" id="cpf_cnpj" name="cpf_cnpj" required>
+        <small class="text-muted">Digite apenas números</small>
+    </div>
+
+    <div class="mb-3">
+        <label for="razao_social" class="form-label">Razão Social/Nome</label>
+        <input type="text" class="form-control" id="razao_social" name="razao_social" required>
+    </div>
+
+    <div class="mb-3">
+        <label for="email" class="form-label">E-mail</label>
+        <input type="email" class="form-control" id="email" name="email" required>
+    </div>
+
+    <div class="mb-3">
+        <label for="whatsapp" class="form-label">WhatsApp</label>
+        <input type="text" class="form-control" id="whatsapp" name="whatsapp" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Cadastrar</button>
+    <a href="{{ url_for('lista_empresas') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+
+<script>
+document.getElementById('tipo').addEventListener('change', function() {
+    const tipo = this.value;
+    const cpfCnpjInput = document.getElementById('cpf_cnpj');
+    const razaoSocialInput = document.getElementById('razao_social');
+    const emailInput = document.getElementById('email');
+    const whatsappInput = document.getElementById('whatsapp');
+
+    if (tipo === 'CNPJ') {
+        cpfCnpjInput.placeholder = 'Digite o CNPJ (apenas números)';
+        razaoSocialInput.readOnly = true;
+        emailInput.readOnly = true;
+        whatsappInput.readOnly = true;
+
+        razaoSocialInput.value = '';
+        emailInput.value = '';
+        whatsappInput.value = '';
+    } else {
+        cpfCnpjInput.placeholder = 'Digite o CPF (apenas números)';
+        razaoSocialInput.readOnly = false;
+        emailInput.readOnly = false;
+        whatsappInput.readOnly = false;
+    }
+});
+
+document.getElementById('cpf_cnpj').addEventListener('blur', function() {
+    const tipo = document.getElementById('tipo').value;
+    const cpfCnpj = this.value.replace(/\D/g, '');
+
+    if (tipo === 'CNPJ' && cpfCnpj.length === 14) {
+        fetch(`https://brasilapi.com.br/api/cnpj/v1/${cpfCnpj}`)
+            .then(response => {
+                if (!response.ok) throw new Error('Erro na API');
+                return response.json();
+            })
+            .then(data => {
+                if (data.razao_social) {
+                    document.getElementById('razao_social').value = data.razao_social || '';
+                    document.getElementById('email').value = data.email || '';
+                    
+                    // Preencher telefone/WhatsApp
+                    let telefone = data.ddd_telefone_1 || data.ddd_telefone_2 || '';
+                    if (telefone.length >= 10) {
+                        const ddd = telefone.slice(0, 2);
+                        const num = telefone.slice(2);
+                        if (num.length === 8) telefone = `(${ddd}) ${num.slice(0,4)}-${num.slice(4)}`;
+                        else if (num.length === 9) telefone = `(${ddd}) ${num.slice(0,5)}-${num.slice(5)}`;
+                    }
+                    document.getElementById('whatsapp').value = telefone;
+                } else {
+                    alert('CNPJ não encontrado!');
+                }
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                alert('Erro ao consultar o CNPJ. Tente novamente.');
+            });
+    }
+});
+</script>
+{% endblock %}

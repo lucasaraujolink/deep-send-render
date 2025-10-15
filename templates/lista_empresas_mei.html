@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Empresas MEI Cadastradas</h1>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{{ url_for('cadastrar_empresa_mei') }}" class="btn btn-primary">Nova Empresa MEI</a>
+    <div>
+        <a href="{{ url_for('verificar_documentos_mei') }}" class="btn btn-outline-info me-2">Verificar Documentos</a>
+        <a href="{{ url_for('importar_empresas_mei') }}" class="btn btn-outline-primary">Importar do Excel</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th style="width: 15%">CNPJ</th>
+                <th style="width: 25%">Razão Social</th>
+                <th style="width: 12%">CPF</th>
+                <th style="width: 12%">Código Acesso</th>
+                <th style="width: 15%">Parcelamento SISPAR</th>
+                <th style="width: 15%">E-mail</th>
+                <th style="width: 15%">WhatsApp</th>
+                <th style="width: 12%">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for empresa in empresas %}
+            <tr>
+                <td class="text-nowrap text-truncate" style="max-width: 120px;" title="{{ empresa.cnpj }}">{{ empresa.cnpj }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 200px;" title="{{ empresa.razao_social }}">{{ empresa.razao_social }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 100px;" title="{{ empresa.cpf }}">{{ empresa.cpf }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 100px;" title="{{ empresa.codigo_acesso }}">{{ empresa.codigo_acesso }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 120px;" title="{{ empresa.numero_parcelamento_sispar }}">{{ empresa.numero_parcelamento_sispar }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 160px;" title="{{ empresa.email }}">{{ empresa.email }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 120px;" title="{{ empresa.whatsapp }}">{{ empresa.whatsapp }}</td>
+                <td>
+                    <a href="{{ url_for('editar_empresa_mei', id=empresa.id) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                    <a href="{{ url_for('excluir_empresa_mei', id=empresa.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Tem certeza que deseja excluir esta empresa MEI?')">Excluir</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .table td {
+        overflow: hidden;
+    }
+    
+    @media (max-width: 768px) {
+        .table-responsive {
+            font-size: 0.85rem;
+        }
+        
+        .btn-sm {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.75rem;
+        }
+    }
+</style>
+{% endblock %}

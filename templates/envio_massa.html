@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2><i class="bi bi-send-check"></i> Envio em Massa</h2>
+    
+    <!-- Form para selecionar tipo de empresa (GET) -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Selecionar Tipo de Empresa</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <label for="tipo_empresa" class="form-label">Tipo de Empresa</label>
+                    <select class="form-select" id="tipo_empresa" name="tipo_empresa" onchange="this.form.submit()">
+                        <option value="normal" {% if tipo_empresa == 'normal' %}selected{% endif %}>Empresas Normais</option>
+                        <option value="mei" {% if tipo_empresa == 'mei' %}selected{% endif %}>Empresas MEI</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-text">
+                        Selecione o tipo de empresa para exibir na lista abaixo
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Form principal para envio (POST) -->
+    <form method="POST">
+        <input type="hidden" name="tipo_empresa" value="{{ tipo_empresa }}">
+        
+        <div class="row mb-4">
+            <div class="col-md-12 mb-3">
+                <label for="assunto" class="form-label">Assunto*</label>
+                <input type="text" class="form-control" id="assunto" name="assunto" 
+                       value="Comunicado Importante" required>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="mensagem" class="form-label">Mensagem*</label>
+            <textarea class="form-control" id="mensagem" name="mensagem" rows="6" required>Prezados,
+
+Gostaríamos de informar que...
+
+Atenciosamente,
+Equipe Contábil</textarea>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Empresas Destinatárias</h5>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="select-all-empresas-top" checked>
+                        <label class="form-check-label text-white" for="select-all-empresas-top">Selecionar Todas</label>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input toggle-all" id="select-all-column" checked>
+                                </th>
+                                <th>Empresa</th>
+                                <th>CNPJ/CPF</th>
+                                <th>E-mail</th>
+                                <th>WhatsApp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for empresa in empresas %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="empresas" value="{{ empresa.id }}" 
+                                           id="empresa-{{ empresa.id }}" class="form-check-input empresa-checkbox" checked>
+                                </td>
+                                <td>
+                                    <label for="empresa-{{ empresa.id }}" class="mb-0">{{ empresa.razao_social }}</label>
+                                </td>
+                                <td>
+                                    {% if tipo_empresa == 'normal' %}
+                                        {{ empresa.cpf_cnpj }}
+                                    {% else %}
+                                        {{ empresa.cnpj }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ empresa.email }}</td>
+                                <td>{{ empresa.whatsapp }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Opções de Envio</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviar_email" name="enviar_email" checked>
+                            <label class="form-check-label" for="enviar_email">Enviar por E-mail</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviar_whatsapp" name="enviar_whatsapp">
+                            <label class="form-check-label" for="enviar_whatsapp">Enviar por WhatsApp</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="agendar_envio" name="agendar_envio">
+                            <label class="form-check-label" for="agendar_envio">Agendar envio</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="agendamento_fields" style="display: none;" class="mt-3">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="data_agendamento" class="form-label">Data e Hora do Envio</label>
+                            <input type="datetime-local" class="form-control" id="data_agendamento" name="data_agendamento">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
+            <div>
+                <button type="submit" name="acao" value="enviar_agora" class="btn btn-primary">
+                    <i class="bi bi-send"></i> Enviar Agora
+                </button>
+                <button type="submit" name="acao" value="agendar" class="btn btn-outline-primary" id="btn_agendar" style="display: none;">
+                    <i class="bi bi-calendar-check"></i> Agendar
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllTop = document.getElementById('select-all-empresas-top');
+    const selectAllColumn = document.getElementById('select-all-column');
+    const empresaCheckboxes = document.querySelectorAll('.empresa-checkbox');
+    const agendarCheckbox = document.getElementById('agendar_envio');
+    const agendamentoFields = document.getElementById('agendamento_fields');
+    const btnEnviarAgora = document.querySelector('button[value="enviar_agora"]');
+    const btnAgendar = document.getElementById('btn_agendar');
+
+    function updateAllCheckboxes(checkedStatus) {
+        empresaCheckboxes.forEach(checkbox => {
+            checkbox.checked = checkedStatus;
+        });
+        selectAllTop.checked = checkedStatus;
+        selectAllColumn.checked = checkedStatus;
+    }
+
+    selectAllTop.addEventListener('change', function() {
+        updateAllCheckboxes(this.checked);
+    });
+
+    selectAllColumn.addEventListener('change', function() {
+        updateAllCheckboxes(this.checked);
+    });
+
+    empresaCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const allChecked = Array.from(empresaCheckboxes).every(cb => cb.checked);
+            selectAllTop.checked = allChecked;
+            selectAllColumn.checked = allChecked;
+        });
+    });
+
+    // Controle do agendamento
+    agendarCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            agendamentoFields.style.display = 'block';
+            btnEnviarAgora.style.display = 'none';
+            btnAgendar.style.display = 'inline-block';
+            
+            // Definir data/hora mínima como agora
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('data_agendamento').min = now.toISOString().slice(0, 16);
+            document.getElementById('data_agendamento').required = true;
+        } else {
+            agendamentoFields.style.display = 'none';
+            btnEnviarAgora.style.display = 'inline-block';
+            btnAgendar.style.display = 'none';
+            document.getElementById('data_agendamento').required = false;
+        }
+    });
+});
+</script>
+
+<style>
+    .empresa-checkbox:checked + label {
+        font-weight: bold;
+    }
+    .table-hover tr:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+</style>
+{% endblock %}

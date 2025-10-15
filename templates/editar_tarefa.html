@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning text-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Editar Tarefa</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label for="titulo" class="form-label fw-semibold">Título da Tarefa</label>
+                                <input type="text" class="form-control" id="titulo" name="titulo" value="{{ tarefa.titulo }}" required>
+                            </div>
+                            
+                            <div class="col-md-12">
+                                <label for="descricao" class="form-label fw-semibold">Descrição</label>
+                                <textarea class="form-control" id="descricao" name="descricao" rows="3">{{ tarefa.descricao }}</textarea>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="prioridade" class="form-label fw-semibold">Prioridade</label>
+                                <select class="form-select" id="prioridade" name="prioridade">
+                                    <option value="baixa" {% if tarefa.prioridade == 'baixa' %}selected{% endif %}>Baixa</option>
+                                    <option value="media" {% if tarefa.prioridade == 'media' %}selected{% endif %}>Média</option>
+                                    <option value="alta" {% if tarefa.prioridade == 'alta' %}selected{% endif %}>Alta</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="status" class="form-label fw-semibold">Status</label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="pendente" {% if tarefa.status == 'pendente' %}selected{% endif %}>Pendente</option>
+                                    <option value="em_andamento" {% if tarefa.status == 'em_andamento' %}selected{% endif %}>Em Andamento</option>
+                                    <option value="concluida" {% if tarefa.status == 'concluida' %}selected{% endif %}>Concluída</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="cor" class="form-label fw-semibold">Cor</label>
+                                <select class="form-select" id="cor" name="cor">
+                                    {% set cores = [
+                                        ('#FF6B6B', 'Vermelho'),
+                                        ('#4ECDC4', 'Verde Água'),
+                                        ('#45B7D1', 'Azul Claro'),
+                                        ('#FFA07A', 'Salmão'),
+                                        ('#98D8C8', 'Verde Menta'),
+                                        ('#F7DC6F', 'Amarelo Claro'),
+                                        ('#BB8FCE', 'Lavanda'),
+                                        ('#85C1E9', 'Azul Céu'),
+                                        ('#F8C471', 'Laranja Claro'),
+                                        ('#D7BDE2', 'Lilás')
+                                    ] %}
+                                    {% for valor, nome in cores %}
+                                    <option value="{{ valor }}" 
+                                            {% if tarefa.cor == valor %}selected{% endif %}
+                                            style="background-color: {{ valor }}; color: white; font-weight: bold;">
+                                        {{ nome }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="prazo" class="form-label fw-semibold">Prazo</label>
+                                <input type="date" class="form-control" id="prazo" name="prazo" value="{{ prazo_formatado }}">
+                            </div>
+                            
+                            <!-- NOVA SEÇÃO: RECORRÊNCIA -->
+                            <div class="col-md-6">
+                                <label for="recorrencia" class="form-label fw-semibold">Recorrência</label>
+                                <select class="form-select" id="recorrencia" name="recorrencia">
+                                    <option value="nenhuma" {% if tarefa.recorrencia == 'nenhuma' %}selected{% endif %}>Nenhuma</option>
+                                    <option value="diaria" {% if tarefa.recorrencia == 'diaria' %}selected{% endif %}>Diária</option>
+                                    <option value="semanal" {% if tarefa.recorrencia == 'semanal' %}selected{% endif %}>Semanal</option>
+                                    <option value="mensal" {% if tarefa.recorrencia == 'mensal' %}selected{% endif %}>Mensal</option>
+                                    <option value="trimestral" {% if tarefa.recorrencia == 'trimestral' %}selected{% endif %}>Trimestral</option>
+                                    <option value="semestral" {% if tarefa.recorrencia == 'semestral' %}selected{% endif %}>Semestral</option>
+                                    <option value="anual" {% if tarefa.recorrencia == 'anual' %}selected{% endif %}>Anual</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6" id="dia_semana_container" style="display: {% if tarefa.recorrencia == 'semanal' %}block{% else %}none{% endif %};">
+                                <label for="dia_semana" class="form-label fw-semibold">Dia da Semana</label>
+                                <select class="form-select" id="dia_semana" name="dia_semana">
+                                    <option value="segunda" {% if tarefa.dia_semana == 'segunda' %}selected{% endif %}>Segunda-feira</option>
+                                    <option value="terca" {% if tarefa.dia_semana == 'terca' %}selected{% endif %}>Terça-feira</option>
+                                    <option value="quarta" {% if tarefa.dia_semana == 'quarta' %}selected{% endif %}>Quarta-feira</option>
+                                    <option value="quinta" {% if tarefa.dia_semana == 'quinta' %}selected{% endif %}>Quinta-feira</option>
+                                    <option value="sexta" {% if tarefa.dia_semana == 'sexta' %}selected{% endif %}>Sexta-feira</option>
+                                    <option value="sabado" {% if tarefa.dia_semana == 'sabado' %}selected{% endif %}>Sábado</option>
+                                    <option value="domingo" {% if tarefa.dia_semana == 'domingo' %}selected{% endif %}>Domingo</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6" id="data_recorrencia_container" style="display: {% if tarefa.recorrencia in ['mensal', 'trimestral', 'semestral', 'anual'] %}block{% else %}none{% endif %};">
+                                <label for="data_recorrencia" class="form-label fw-semibold">Data de Recorrência</label>
+                                <input type="date" class="form-control" id="data_recorrencia" name="data_recorrencia" value="{{ tarefa.data_recorrencia.strftime('%Y-%m-%d') if tarefa.data_recorrencia else '' }}">
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="empresa_id" class="form-label fw-semibold">Vincular à Empresa (Normal)</label>
+                                <select class="form-select" id="empresa_id" name="empresa_id">
+                                    <option value="">Selecione uma empresa...</option>
+                                    {% for empresa in empresas %}
+                                    <option value="{{ empresa.id }}" {% if tarefa.empresa_id == empresa.id %}selected{% endif %}>
+                                        {{ empresa.razao_social }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="empresa_mei_id" class="form-label fw-semibold">Vincular à Empresa (MEI)</label>
+                                <select class="form-select" id="empresa_mei_id" name="empresa_mei_id">
+                                    <option value="">Selecione uma empresa MEI...</option>
+                                    {% for empresa in empresas_mei %}
+                                    <option value="{{ empresa.id }}" {% if tarefa.empresa_mei_id == empresa.id %}selected{% endif %}>
+                                        {{ empresa.razao_social }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-12">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancelar</a>
+                                    <button type="submit" class="btn btn-warning">Atualizar Tarefa</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const recorrenciaSelect = document.getElementById('recorrencia');
+    const diaSemanaContainer = document.getElementById('dia_semana_container');
+    const dataRecorrenciaContainer = document.getElementById('data_recorrencia_container');
+
+    function atualizarCamposRecorrencia() {
+        const recorrencia = recorrenciaSelect.value;
+        
+        // Esconder todos os campos primeiro
+        diaSemanaContainer.style.display = 'none';
+        dataRecorrenciaContainer.style.display = 'none';
+        
+        // Mostrar campos baseados na recorrência selecionada
+        if (recorrencia === 'semanal') {
+            diaSemanaContainer.style.display = 'block';
+        } else if (['mensal', 'trimestral', 'semestral', 'anual'].includes(recorrencia)) {
+            dataRecorrenciaContainer.style.display = 'block';
+        }
+    }
+
+    recorrenciaSelect.addEventListener('change', atualizarCamposRecorrencia);
+});
+</script>
+{% endblock %}

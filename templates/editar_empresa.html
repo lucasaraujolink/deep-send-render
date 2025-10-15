@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Editar Empresa</h1>
+
+<form method="POST" class="mt-4">
+    <div class="mb-3">
+        <label for="tipo" class="form-label">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo" required>
+            <option value="CNPJ" {% if empresa.tipo == 'CNPJ' %}selected{% endif %}>CNPJ</option>
+            <option value="CPF" {% if empresa.tipo == 'CPF' %}selected{% endif %}>CPF</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="cpf_cnpj" class="form-label">CPF/CNPJ</label>
+        <input type="text" class="form-control" id="cpf_cnpj" name="cpf_cnpj" value="{{ empresa.cpf_cnpj }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="razao_social" class="form-label">Razão Social/Nome</label>
+        <input type="text" class="form-control" id="razao_social" name="razao_social" value="{{ empresa.razao_social }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="email" class="form-label">E-mail</label>
+        <input type="email" class="form-control" id="email" name="email" value="{{ empresa.email }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="whatsapp" class="form-label">WhatsApp</label>
+        <input type="text" class="form-control" id="whatsapp" name="whatsapp" value="{{ empresa.whatsapp }}" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+    <a href="{{ url_for('lista_empresas') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}

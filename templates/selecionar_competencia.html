@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4>Selecionar Competência</h4>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('selecionar_competencia') }}">
+                <div class="mb-3">
+                    <label for="competencia" class="form-label">Competência (MM/AAAA)</label>
+                    <input type="text" class="form-control" id="competencia" name="competencia" 
+                           pattern="\d{2}/\d{4}" placeholder="MM/AAAA" required>
+                    <div class="invalid-feedback">
+                        Por favor, insira a competência no formato MM/AAAA.
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Continuar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Máscara para competência
+    document.getElementById('competencia').addEventListener('input', function() {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length > 2) {
+            value = value.substring(0, 2) + '/' + value.substring(2, 6);
+        }
+        this.value = value;
+    });
+});
+</script>
+{% endblock %}

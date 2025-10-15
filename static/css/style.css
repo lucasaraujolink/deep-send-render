@@ -1,0 +1,21 @@
+/* Estilos para a página de envio */
+.card-header h5 {
+    margin-bottom: 0.5rem;
+}
+
+.select-all {
+    margin-right: 8px;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+/* Melhorias para a tabela */
+.table th {
+    white-space: nowrap;
+}
+
+.table td {
+    vertical-align: middle;
+}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i class="bi bi-file-earmark-check text-primary me-2"></i>Status dos Documentos MEI
+            </h2>
+            <p class="text-muted mb-0">Competência: <span class="badge bg-primary">{{ competencia }}</span></p>
+        </div>
+        <a href="{{ url_for('lista_empresas_mei') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Voltar
+        </a>
+    </div>
+
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="bi bi-bookmark-star me-2"></i>Legenda</h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-3">
+                <div><span class="badge bg-success p-2"><i class="bi bi-check-lg me-1"></i> Documento enviado</span></div>
+                <div><span class="badge bg-danger p-2"><i class="bi bi-x-lg me-1"></i> Documento pendente</span></div>
+            </div>
+            <div class="mt-2 text-muted">
+                <small><i class="bi bi-mouse me-1"></i>Clique nos ícones para alterar o status</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="tabela-documentos">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Empresa MEI</th>
+                            {% for categoria in categorias %}
+                            <th class="text-center">{{ categoria }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for empresa in empresas %}
+                        <tr class="empresa-row">
+                            <td class="ps-4 fw-semibold">{{ empresa.razao_social }}</td>
+                            {% for categoria in categorias %}
+                            <td class="text-center fs-5">
+                                <span class="status-icon" 
+                                      data-empresa-id="{{ empresa.id }}" 
+                                      data-categoria="{{ categoria }}"
+                                      data-competencia="{{ competencia }}"
+                                      style="cursor: pointer;">
+                                    {{ empresa.documentos[categoria] }}
+                                </span>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const alternarStatus = async (iconElement) => {
+        const empresaId = iconElement.dataset.empresaId;
+        const categoria = iconElement.dataset.categoria;
+        const competencia = iconElement.dataset.competencia;
+        const statusAtual = iconElement.textContent.trim();
+        const novoStatus = statusAtual === '✅' ? 'ausente' : 'presente';
+        
+        // Feedback visual
+        iconElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        
+        try {
+            const response = await fetch('/alterar_status_documento_mei', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    empresa_id: empresaId,
+                    competencia: competencia,
+                    categoria: categoria,
+                    status: novoStatus
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                iconElement.textContent = data.novo_icone;
+                // Efeito visual de atualização
+                iconElement.closest('td').classList.add('bg-updated');
+                setTimeout(() => {
+                    iconElement.closest('td').classList.remove('bg-updated');
+                }, 1000);
+            } else {
+                throw new Error(data.error || 'Erro ao alterar status');
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            // Restaura o ícone original
+            iconElement.textContent = statusAtual;
+            // Mostra feedback visual do erro
+            iconElement.closest('td').classList.add('bg-danger', 'bg-opacity-10');
+            setTimeout(() => {
+                iconElement.closest('td').classList.remove('bg-danger', 'bg-opacity-10');
+            }, 2000);
+        }
+    };
+
+    // Configura os cliques nos ícones
+    document.querySelectorAll('.status-icon').forEach(icon => {
+        icon.style.cursor = 'pointer';
+        icon.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            alternarStatus(icon);
+        });
+    });
+});
+</script>
+
+<style>
+.bg-updated {
+    background-color: rgba(25, 135, 84, 0.1);
+    transition: background-color 0.5s ease;
+}
+.status-icon {
+    transition: transform 0.2s;
+    display: inline-block;
+    min-width: 24px;
+}
+.status-icon:hover {
+    transform: scale(1.2);
+}
+.card {
+    border-radius: 0.75rem;
+}
+.table th {
+    border-top: none;
+    font-weight: 600;
+    padding: 1rem 0.5rem;
+}
+.table td {
+    padding: 1rem 0.5rem;
+    vertical-align: middle;
+}
+</style>
+{% endblock %}

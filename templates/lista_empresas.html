@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Empresas Cadastradas</h1>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{{ url_for('cadastrar_empresa') }}" class="btn btn-primary">Nova Empresa</a>
+    <a href="{{ url_for('importar_empresas') }}" class="btn btn-outline-primary">Importar do Excel</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th style="width: 8%">Tipo</th>
+                <th style="width: 15%">CPF/CNPJ</th>
+                <th style="width: 25%">Razão Social</th>
+                <th style="width: 20%">E-mail</th>
+                <th style="width: 15%">WhatsApp</th>
+                <th style="width: 17%">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for empresa in empresas %}
+            <tr>
+                <td>
+                    <button class="btn btn-sm btn-outline-secondary copy-btn" 
+                            data-cpf-cnpj="{{ empresa.cpf_cnpj }}"
+                            title="Copiar CPF/CNPJ sem formatação">
+                        <i class="fas fa-copy"></i> Copiar
+                    </button>
+                </td>
+                <td class="text-nowrap text-truncate" style="max-width: 120px; font-size: clamp(0.8rem, 1.5vw, 0.9rem);" title="{{ empresa.cpf_cnpj }}">{{ empresa.cpf_cnpj }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 200px; font-size: clamp(0.8rem, 1.5vw, 0.9rem);" title="{{ empresa.razao_social }}">{{ empresa.razao_social }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 160px; font-size: clamp(0.8rem, 1.5vw, 0.9rem);" title="{{ empresa.email }}">{{ empresa.email }}</td>
+                <td class="text-nowrap text-truncate" style="max-width: 120px; font-size: clamp(0.8rem, 1.5vw, 0.9rem);" title="{{ empresa.whatsapp }}">{{ empresa.whatsapp }}</td>
+                <td>
+                    <a href="{{ url_for('editar_empresa', id=empresa.id) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                    <a href="{{ url_for('excluir_empresa', id=empresa.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Tem certeza que deseja excluir esta empresa?')">Excluir</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .table td {
+        overflow: hidden;
+    }
+    
+    @media (max-width: 768px) {
+        .table-responsive {
+            font-size: 0.85rem;
+        }
+        
+        .btn-sm {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.75rem;
+        }
+        
+        .copy-btn {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.3rem;
+        }
+    }
+    
+    /* Estilo para feedback visual da cópia */
+    .copy-btn.copied {
+        background-color: #28a745;
+        color: white;
+        border-color: #28a745;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Adicionar evento de clique a todos os botões de copiar
+    const copyButtons = document.querySelectorAll('.copy-btn');
+    
+    copyButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Obter o CPF/CNPJ formatado do atributo data
+            const cpfCnpjFormatado = this.getAttribute('data-cpf-cnpj');
+            
+            // Remover caracteres não numéricos
+            const cpfCnpjLimpo = cpfCnpjFormatado.replace(/\D/g, '');
+            
+            // Copiar para a área de transferência
+            navigator.clipboard.writeText(cpfCnpjLimpo).then(() => {
+                // Feedback visual de sucesso
+                const originalText = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-check"></i> Copiado!';
+                this.classList.add('copied');
+                
+                // Restaurar o texto original após 2 segundos
+                setTimeout(() => {
+                    this.innerHTML = originalText;
+                    this.classList.remove('copied');
+                }, 2000);
+            }).catch(err => {
+                console.error('Erro ao copiar texto: ', err);
+                alert('Erro ao copiar. Tente novamente.');
+            });
+        });
+    });
+});
+</script>
+
+<!-- Adicionar ícones do Font Awesome (se ainda não estiver incluído) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+{% endblock %}

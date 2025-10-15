@@ -1,0 +1,839 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <i class="bi bi-send text-primary me-2"></i>Envio de Documentos 
+            {% if competencia_atual %}<small class="text-muted">- Competência: {{ competencia_atual[:2] }}/{{ competencia_atual[2:] }}</small>{% endif %}
+        </h2>
+    </div>
+
+    <div class="alert alert-info mb-3">
+        <i class="bi bi-whatsapp"></i> Status WhatsApp: 
+        <span id="whatsapp-status">Verificando...</span>
+    </div>
+
+    <form method="POST" id="envioForm">
+        {% if competencia_atual %}
+        <input type="hidden" name="competencia" value="{{ competencia_atual }}">
+        {% endif %}
+        
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header bg-light py-3">
+                <h5 class="mb-0"><i class="bi bi-envelope me-2"></i>Configuração do Envio</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="assunto" class="form-label fw-semibold">Assunto do E-mail*</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-chat-text"></i></span>
+                            <input type="text" class="form-control" id="assunto" name="assunto" 
+                                   value="Folha de Pagamento" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="competencia_input" class="form-label fw-semibold">Competência</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                            <input type="text" class="form-control" id="competencia_input" name="competencia" 
+                                   value="{% if competencia_atual %}{{ competencia_atual[:2] }}/{{ competencia_atual[2:] }}{% endif %}" 
+                                   {% if competencia_atual %}readonly{% else %}placeholder="MM/AAAA ou MMAAAA"{% endif %} 
+                                   {% if not competencia_atual %}required pattern="(0[1-9]|1[0-2])\/?([0-9]{4})"{% endif %}>
+                        </div>
+                        {% if not competencia_atual %}
+                        <small class="form-text text-muted">Formato: MM/AAAA ou MMAAAA (ex: 01/2023 ou 012023)</small>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="mensagem" class="form-label fw-semibold">Mensagem*</label>
+                    <textarea class="form-control" id="mensagem" name="mensagem" rows="4" required>Segue em anexo os seguintes documentos:</textarea>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mb-4">
+            <h4 class="border-bottom pb-2 mb-3">
+                <i class="bi bi-files me-2 text-primary"></i>Documentos Pendentes{% if competencia_atual %} para {{ competencia_atual[:2] }}/{{ competencia_atual[2:] }}{% endif %}
+            </h4>
+            
+            {% if not empresas_dict %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>Não há documentos pendentes para envio{% if competencia_atual %} nesta competência{% endif %}.
+                <a href="{{ url_for('exibir_tabela_envios', competencia=competencia_atual) if competencia_atual else url_for('selecionar_competencia') }}" 
+                   class="alert-link ms-1">
+                    Voltar
+                </a>
+            </div>
+            {% else %}
+                {% for empresa_id, dados in empresas_dict.items() %}
+                <div class="card mb-4 border-0 shadow-sm">
+                    <div class="card-header bg-primary text-white py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-1">{{ dados.empresa.razao_social }}</h5>
+                                <small class="opacity-75">
+                                    <i class="bi bi-envelope me-1"></i> {{ dados.empresa.email }} | 
+                                    <i class="bi bi-whatsapp me-1"></i> {{ dados.empresa.whatsapp }}
+                                </small>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input type="checkbox" class="form-check-input select-all" 
+                                       id="select-all-{{ empresa_id }}" data-empresa="{{ empresa_id }}">
+                                <label class="form-check-label text-white" for="select-all-{{ empresa_id }}">Selecionar todos</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 40px;">
+                                            <input type="checkbox" class="form-check-input toggle-all" data-empresa="{{ empresa_id }}">
+                                        </th>
+                                        <th>Documento</th>
+                                        <th>Categoria</th>
+                                        <th>Vencimento</th>
+                                        <th style="width: 80px;">Status</th>
+                                        <th style="width: 80px;">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for arquivo in dados.arquivos %}
+                                    <tr id="arquivo-row-{{ arquivo.id }}" class="arquivo-row">
+                                        <td>
+                                            <input type="checkbox" name="arquivos" value="{{ arquivo.id }}" 
+                                                   id="arquivo-{{ arquivo.id }}" class="form-check-input arquivo-checkbox"
+                                                   data-empresa="{{ empresa_id }}" data-arquivo-id="{{ arquivo.id }}">
+                                        </td>
+                                        <td>
+                                            <label for="arquivo-{{ arquivo.id }}" class="mb-0 cursor-pointer d-flex align-items-center">
+                                                <i class="bi bi-file-earmark-text me-2 text-primary"></i>
+                                                <span>{{ arquivo.nome }}</span>
+                                            </label>
+                                        </td>
+                                        <td><span class="badge bg-secondary">{{ arquivo.categoria }}</span></td>
+                                        <td>
+                                            {% if arquivo.vencimento %}
+                                                <span class="badge bg-light text-dark">{{ arquivo.vencimento }}</span>
+                                            {% else %}
+                                                <span class="text-muted">Não informado</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success arquivo-status" id="status-{{ arquivo.id }}">Pendente</span>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-danger excluir-arquivo" 
+                                                    data-id="{{ arquivo.id }}" data-nome="{{ arquivo.nome }}"
+                                                    title="Excluir arquivo">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        {% if empresas_dict %}
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header bg-light py-3">
+                <h5 class="mb-0"><i class="bi bi-send-check me-2"></i>Opções de Envio</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviar_email" name="enviar_email" checked>
+                            <label class="form-check-label fw-semibold" for="enviar_email">
+                                <i class="bi bi-envelope me-1 text-primary"></i>Enviar por E-mail
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviar_whatsapp" name="enviar_whatsapp">
+                            <label class="form-check-label fw-semibold" for="enviar_whatsapp">
+                                <i class="bi bi-whatsapp me-1 text-success"></i>Enviar por WhatsApp
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="d-flex justify-content-between mt-4">
+            <a href="{{ url_for('exibir_tabela_envios', competencia=competencia_atual) if competencia_atual else url_for('selecionar_competencia') }}" 
+               class="btn btn-outline-secondary px-4">
+                <i class="bi bi-arrow-left me-1"></i> Voltar
+            </a>
+            <div>
+                <button type="button" class="btn btn-outline-primary me-2" id="btnAgendarMultiplas">
+                    <i class="bi bi-clock me-1"></i> Agendar Envio Selecionados
+                </button>
+                <button type="submit" class="btn btn-primary px-4" id="submitBtn">
+                    <i class="bi bi-send me-1"></i> Enviar Documentos
+                </button>
+            </div>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+{# MODAL PARA AGENDAMENTO MÚLTIPLO #}
+<div class="modal fade" id="agendamentoModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-clock me-2"></i>Agendar Envio de Documentos
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Carregando...</span>
+                    </div>
+                    <p class="mt-2">Preparando agendamento...</p>
+                </div>
+                
+                <form id="agendamentoForm" style="display: none;">
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        <strong>Pronto para agendar!</strong> Configure os detalhes do envio abaixo.
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="data_envio_agendamento" class="form-label fw-semibold">Data e Hora do Envio*</label>
+                            <input type="datetime-local" class="form-control" id="data_envio_agendamento" required>
+                            <small class="form-text text-muted">Selecione uma data e hora futura para o envio</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="assunto_agendamento" class="form-label fw-semibold">Assunto do E-mail*</label>
+                        <input type="text" class="form-control" id="assunto_agendamento" 
+                               value="Folha de Pagamento" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="mensagem_agendamento" class="form-label fw-semibold">Mensagem*</label>
+                        <textarea class="form-control" id="mensagem_agendamento" rows="4" required>Segue em anexo os seguintes documentos:</textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Canais de Envio*</label>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="agendar_email" name="agendar_email" checked>
+                            <label class="form-check-label" for="agendar_email">
+                                <i class="bi bi-envelope me-1 text-primary"></i>Enviar por E-mail
+                            </label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="agendar_whatsapp" name="agendar_whatsapp">
+                            <label class="form-check-label" for="agendar_whatsapp">
+                                <i class="bi bi-whatsapp me-1 text-success"></i>Enviar por WhatsApp
+                            </label>
+                        </div>
+                        <small class="text-muted">Selecione pelo menos um canal de envio</small>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Resumo do Agendamento</strong>
+                        <div id="documentos-selecionados" class="mt-2">
+                            <div id="resumo-empresas" class="mb-3"></div>
+                            <div id="resumo-documentos"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i>Cancelar
+                </button>
+                <button type="button" class="btn btn-primary" id="confirmarAgendamento" style="display: none;">
+                    <i class="bi bi-clock me-1"></i> Confirmar Agendamento
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* =========================
+   Helpers
+   ========================= */
+function safeGet(id) {
+    return document.getElementById(id) || null;
+}
+
+function toLocalDatetimeInputValue(date) {
+    // Ajusta a data para o timezone local e retorna string compatível com datetime-local (YYYY-MM-DDTHH:mm)
+    const tzOffset = date.getTimezoneOffset() * 60000;
+    const local = new Date(date.getTime() - tzOffset);
+    return local.toISOString().slice(0,16);
+}
+
+/* =========================
+   WhatsApp status
+   ========================= */
+function checkWhatsAppStatus() {
+    const statusElement = safeGet('whatsapp-status');
+    if (!statusElement) return;
+
+    fetch('/whatsapp_status')
+        .then(response => response.ok ? response.json() : Promise.reject('Status fetch error'))
+        .then(data => {
+            if (data && data.status === 'connected') {
+                statusElement.innerHTML = '<span class="text-success">Conectado</span>';
+            } else {
+                statusElement.innerHTML = '<span class="text-danger">Desconectado</span>';
+            }
+        })
+        .catch(() => {
+            statusElement.innerHTML = '<span class="text-danger">Erro ao verificar status</span>';
+        });
+}
+checkWhatsAppStatus();
+setInterval(checkWhatsAppStatus, 30000);
+
+/* =========================
+   Arquivos agendados (cache)
+   ========================= */
+let arquivosAgendadosCache = new Set();
+
+function marcarArquivosAgendados() {
+    arquivosAgendadosCache.forEach(arquivoId => {
+        const selector = `input[name="arquivos"][value="${arquivoId}"]`;
+        const checkbox = document.querySelector(selector);
+        if (!checkbox) return;
+        const row = checkbox.closest('tr');
+        const statusBadge = safeGet(`status-${arquivoId}`);
+        if (row) {
+            row.classList.add('arquivo-agendado');
+        }
+        if (checkbox) {
+            checkbox.disabled = true;
+        }
+        if (statusBadge) {
+            statusBadge.className = 'badge badge-agendado arquivo-status';
+            statusBadge.textContent = '🕒 Agendado';
+            statusBadge.title = 'Este arquivo está agendado para envio';
+        }
+    });
+}
+
+function verificarArquivosAgendados() {
+    fetch('/api/arquivos_agendados')
+        .then(r => r.ok ? r.json() : Promise.reject('Erro ao buscar arquivos agendados'))
+        .then(list => {
+            arquivosAgendadosCache = new Set(list || []);
+            marcarArquivosAgendados();
+        })
+        .catch(err => {
+            console.error('Erro ao buscar arquivos agendados:', err);
+        });
+}
+
+function removerArquivoAgendado(arquivoId) {
+    const selector = `input[name="arquivos"][value="${arquivoId}"]`;
+    const checkbox = document.querySelector(selector);
+    if (!checkbox) return;
+    const row = checkbox.closest('tr');
+    if (!row) return;
+
+    arquivosAgendadosCache.add(Number(arquivoId));
+
+    row.style.transition = 'all 0.5s ease';
+    row.style.opacity = '0';
+    row.style.maxHeight = '0';
+    row.style.overflow = 'hidden';
+
+    setTimeout(() => {
+        const tabela = row.closest('table');
+        const card = row.closest('.card');
+        row.remove();
+
+        if (tabela && tabela.querySelectorAll('tbody tr').length === 0 && card) {
+            card.style.transition = 'all 0.5s ease';
+            card.style.opacity = '0';
+            card.style.maxHeight = '0';
+            setTimeout(() => {
+                card.remove();
+                if (!document.querySelectorAll('.card').length) {
+                    location.reload();
+                }
+            }, 400);
+        }
+    }, 450);
+}
+
+/* =========================
+   DOMContentLoaded
+   ========================= */
+document.addEventListener('DOMContentLoaded', function() {
+    verificarArquivosAgendados();
+
+    // selecionar/deselecionar por empresa (select-all)
+    document.querySelectorAll('.select-all').forEach(cb => {
+        cb.addEventListener('change', function () {
+            const empresaId = this.dataset.empresa;
+            const checkboxes = document.querySelectorAll(`.arquivo-checkbox[data-empresa="${empresaId}"]:not(:disabled)`);
+            checkboxes.forEach(c => c.checked = this.checked);
+
+            const toggleAll = document.querySelector(`.toggle-all[data-empresa="${empresaId}"]`);
+            if (toggleAll) toggleAll.checked = this.checked;
+        });
+    });
+
+    // toggle-all por tabela
+    document.querySelectorAll('.toggle-all').forEach(cb => {
+        cb.addEventListener('change', function () {
+            const empresaId = this.dataset.empresa;
+            const checkboxes = document.querySelectorAll(`.arquivo-checkbox[data-empresa="${empresaId}"]:not(:disabled)`);
+            checkboxes.forEach(c => c.checked = this.checked);
+
+            const selectAll = document.querySelector(`#select-all-${empresaId}`);
+            if (selectAll) selectAll.checked = this.checked;
+        });
+    });
+
+    // Validação do formulário de envio imediato
+    const envioForm = safeGet('envioForm');
+    const submitBtn = safeGet('submitBtn');
+    if (envioForm) {
+        envioForm.addEventListener('submit', function (e) {
+            const arquivosSelecionados = document.querySelectorAll('input[name="arquivos"]:checked:not(:disabled)');
+            const enviarEmailEl = safeGet('enviar_email');
+            const enviarWhatsappEl = safeGet('enviar_whatsapp');
+            const enviarEmail = enviarEmailEl ? enviarEmailEl.checked : false;
+            const enviarWhatsapp = enviarWhatsappEl ? enviarWhatsappEl.checked : false;
+
+            if (!arquivosSelecionados || arquivosSelecionados.length === 0) {
+                e.preventDefault();
+                alert('Selecione pelo menos um documento para enviar.');
+                return false;
+            }
+            if (!enviarEmail && !enviarWhatsapp) {
+                e.preventDefault();
+                alert('Selecione pelo menos um método de envio (E-mail ou WhatsApp).');
+                return false;
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Enviando...';
+            }
+        });
+    }
+
+    // Formatação automática do campo de competência
+    const competenciaInput = safeGet('competencia_input');
+    if (competenciaInput && !competenciaInput.readOnly) {
+        competenciaInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 2) {
+                value = value.substring(0, 2) + '/' + value.substring(2, 6);
+            }
+            e.target.value = value;
+        });
+    }
+
+    // Exclusão de arquivo (delegation mínima)
+    document.querySelectorAll('.excluir-arquivo').forEach(button => {
+        button.addEventListener('click', function () {
+            const arquivoId = this.dataset.id;
+            const arquivoNome = this.dataset.nome;
+            if (!arquivoId) return;
+
+            if (!confirm(`Tem certeza que deseja excluir o arquivo "${arquivoNome}"? Esta ação não pode ser desfeita.`)) {
+                return;
+            }
+
+            const btn = this;
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            btn.disabled = true;
+
+            fetch(`/excluir_arquivo/${arquivoId}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(resp => resp.ok ? resp.json() : Promise.reject('Erro ao excluir'))
+            .then(data => {
+                if (data && data.success) {
+                    const row = btn.closest('tr');
+                    if (row) {
+                        row.style.transition = 'all 0.3s ease';
+                        row.style.opacity = '0';
+                        setTimeout(() => {
+                            const tabela = row.closest('table');
+                            const card = row.closest('.card');
+                            row.remove();
+                            if (tabela && tabela.querySelectorAll('tbody tr').length === 0 && card) {
+                                card.remove();
+                                if (!document.querySelectorAll('.card').length) {
+                                    location.reload();
+                                }
+                            }
+                        }, 250);
+                    }
+                } else {
+                    alert('Erro ao excluir arquivo: ' + (data.message || 'Resposta inválida do servidor'));
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error('Erro:', err);
+                alert('Erro ao excluir arquivo. Verifique sua conexão e tente novamente.');
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            });
+        });
+    });
+
+    /* =========================
+       Agendamento múltiplo
+       ========================= */
+    let modalInstance = null;
+    const modalElement = safeGet('agendamentoModal');
+    if (modalElement && window.bootstrap && typeof bootstrap.Modal === 'function') {
+        modalInstance = new bootstrap.Modal(modalElement);
+    }
+
+    const btnAgendar = safeGet('btnAgendarMultiplas');
+    if (btnAgendar) {
+        btnAgendar.addEventListener('click', function () {
+            const arquivosSelecionados = document.querySelectorAll('input[name="arquivos"]:checked:not(:disabled)');
+            if (!arquivosSelecionados || arquivosSelecionados.length === 0) {
+                alert('❌ Selecione pelo menos um documento para agendar o envio.');
+                return;
+            }
+
+            // mostrar loading do modal
+            const modalLoading = safeGet('modalLoading');
+            const agendamentoForm = safeGet('agendamentoForm');
+            const confirmarBtn = safeGet('confirmarAgendamento');
+            if (modalLoading) modalLoading.style.display = 'block';
+            if (agendamentoForm) agendamentoForm.style.display = 'none';
+            if (confirmarBtn) confirmarBtn.style.display = 'none';
+
+            if (modalInstance) modalInstance.show();
+
+            processarDadosAgendamento(arquivosSelecionados);
+        });
+    }
+
+    function processarDadosAgendamento(arquivosSelecionados) {
+        try {
+            const arquivosPorEmpresa = {};
+            const empresasInfo = {};
+
+            arquivosSelecionados.forEach(cb => {
+                const empresaIdRaw = cb.dataset.empresa;
+                const empresaId = empresaIdRaw ? String(empresaIdRaw) : '0';
+                const arquivoIdRaw = cb.value;
+                const arquivoId = arquivoIdRaw ? String(arquivoIdRaw) : null;
+                if (!arquivoId) return;
+
+                if (!arquivosPorEmpresa[empresaId]) {
+                    arquivosPorEmpresa[empresaId] = [];
+                    // tenta pegar o nome da empresa pelo card
+                    const empresaCard = cb.closest('.card');
+                    const empresaNome = empresaCard?.querySelector('.card-header h5')?.textContent?.trim() || 'Empresa desconhecida';
+                    empresasInfo[empresaId] = empresaNome;
+                }
+                arquivosPorEmpresa[empresaId].push(arquivoId);
+            });
+
+            const empresasIds = Object.keys(arquivosPorEmpresa);
+            if (empresasIds.length === 0) {
+                throw new Error('Nenhuma empresa válida encontrada');
+            }
+
+            // preencher assunto/mensagem do modal com valores atuais (ou defaults)
+            const assunto = safeGet('assunto')?.value || 'Folha de Pagamento';
+            const mensagem = safeGet('mensagem')?.value || 'Segue em anexo os seguintes documentos:';
+            if (safeGet('assunto_agendamento')) safeGet('assunto_agendamento').value = assunto;
+            if (safeGet('mensagem_agendamento')) safeGet('mensagem_agendamento').value = mensagem;
+
+            // definir data minima e valor padrão (agora + 1h) em formato local
+            const now = new Date();
+            const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
+            if (safeGet('data_envio_agendamento')) {
+                safeGet('data_envio_agendamento').min = toLocalDatetimeInputValue(now);
+                safeGet('data_envio_agendamento').value = toLocalDatetimeInputValue(oneHourLater);
+            }
+
+            mostrarResumoAgendamento(empresasInfo, arquivosPorEmpresa);
+
+            if (safeGet('modalLoading')) safeGet('modalLoading').style.display = 'none';
+            if (safeGet('agendamentoForm')) safeGet('agendamentoForm').style.display = 'block';
+            if (safeGet('confirmarAgendamento')) safeGet('confirmarAgendamento').style.display = 'inline-block';
+
+            // armazenar globalmente (strings)
+            window.arquivosAgendamento = arquivosPorEmpresa;
+            window.empresasAgendamento = empresasInfo;
+
+        } catch (err) {
+            console.error('Erro ao processar dados do agendamento:', err);
+            alert('❌ Erro ao processar dados para agendamento: ' + (err.message || err));
+            if (modalInstance) modalInstance.hide();
+        }
+    }
+
+    function mostrarResumoAgendamento(empresasInfo, arquivosPorEmpresa) {
+        const resumoEmpresasEl = safeGet('resumo-empresas');
+        const resumoDocumentosEl = safeGet('resumo-documentos');
+        if (!resumoEmpresasEl || !resumoDocumentosEl) return;
+
+        let resumoEmpresasHTML = '';
+        let resumoDocumentosHTML = '';
+        let totalDocumentos = 0;
+
+        Object.keys(arquivosPorEmpresa).forEach(empresaId => {
+            const itens = arquivosPorEmpresa[empresaId] || [];
+            const qtdDocumentos = itens.length;
+            totalDocumentos += qtdDocumentos;
+
+            resumoEmpresasHTML += `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span><strong>${empresasInfo[empresaId]}</strong></span>
+                    <span class="badge bg-primary">${qtdDocumentos} documento(s)</span>
+                </div>
+            `;
+
+            resumoDocumentosHTML += `<div class="mb-3"><h6 class="mb-2">${empresasInfo[empresaId]}:</h6>`;
+            itens.forEach(arquivoId => {
+                const checkbox = document.querySelector(`input[name="arquivos"][value="${arquivoId}"]`);
+                const row = checkbox?.closest('tr');
+                const nome = row?.querySelector('td:nth-child(2) span')?.textContent || 'Sem nome';
+                const categoria = row?.querySelector('td:nth-child(3) .badge')?.textContent || '-';
+                const vencimento = row?.querySelector('td:nth-child(4) .badge')?.textContent || 'Não informado';
+
+                resumoDocumentosHTML += `
+                    <div class="ms-3 mb-2 p-2 border rounded">
+                        <div class="small">
+                            <strong>${nome}</strong><br>
+                            <span class="text-muted">Categoria: ${categoria} | Vencimento: ${vencimento}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            resumoDocumentosHTML += `</div>`;
+        });
+
+        resumoEmpresasEl.innerHTML = `
+            <div class="alert alert-light mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="bi bi-building me-2"></i>
+                        <strong>${Object.keys(empresasInfo).length} Empresa(s)</strong>
+                    </div>
+                    <div>
+                        <i class="bi bi-files me-2"></i>
+                        <strong>${totalDocumentos} Documento(s)</strong>
+                    </div>
+                </div>
+                ${resumoEmpresasHTML}
+            </div>
+        `;
+
+        resumoDocumentosEl.innerHTML = resumoDocumentosHTML;
+    }
+
+    // Confirmar agendamento
+    const confirmarBtn = safeGet('confirmarAgendamento');
+    if (confirmarBtn) {
+        confirmarBtn.addEventListener('click', async function () {
+            if (!window.arquivosAgendamento || Object.keys(window.arquivosAgendamento).length === 0) {
+                alert('❌ Nenhum documento selecionado para agendar.');
+                return;
+            }
+
+            const enviarEmail = safeGet('agendar_email') ? safeGet('agendar_email').checked : false;
+            const enviarWhatsapp = safeGet('agendar_whatsapp') ? safeGet('agendar_whatsapp').checked : false;
+            const dataEnvio = safeGet('data_envio_agendamento') ? safeGet('data_envio_agendamento').value : '';
+
+            if (!enviarEmail && !enviarWhatsapp) {
+                alert('❌ Selecione pelo menos um canal de envio (E-mail ou WhatsApp).');
+                return;
+            }
+            if (!dataEnvio) {
+                alert('❌ Informe a data e hora do envio.');
+                return;
+            }
+
+            const dataSelecionada = new Date(dataEnvio);
+            const agora = new Date();
+            if (dataSelecionada <= agora) {
+                alert('❌ A data do envio deve ser futura.');
+                return;
+            }
+
+            // Preparar arrays com números
+            const empresasIds = Object.keys(window.arquivosAgendamento).map(k => Number(k));
+            const todosArquivosIds = [];
+            empresasIds.forEach(eid => {
+                const arquivos = window.arquivosAgendamento[eid] || window.arquivosAgendamento[String(eid)] || [];
+                arquivos.forEach(aid => todosArquivosIds.push(Number(aid)));
+            });
+
+            if (empresasIds.length === 0 || todosArquivosIds.length === 0) {
+                alert('❌ Dados inválidos para agendamento. Tente novamente.');
+                return;
+            }
+
+            const agendamentoData = {
+                titulo: safeGet('assunto_agendamento') ? safeGet('assunto_agendamento').value : 'Agendamento de Documentos',
+                mensagem: safeGet('mensagem_agendamento') ? safeGet('mensagem_agendamento').value : '',
+                assunto: safeGet('assunto_agendamento') ? safeGet('assunto_agendamento').value : '',
+                empresas_ids: empresasIds,
+                arquivos_ids: todosArquivosIds,
+                data_envio: dataEnvio,
+                enviar_email: enviarEmail,
+                enviar_whatsapp: enviarWhatsapp
+            };
+
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Agendando...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/agendar_envio_documentos', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(agendamentoData)
+                });
+
+                if (!response.ok) throw new Error('Resposta inválida do servidor');
+
+                const data = await response.json();
+                if (data && data.success) {
+                    btn.innerHTML = '<i class="bi bi-check-circle"></i> Agendado!';
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-success');
+
+                    if (Array.isArray(todosArquivosIds) && todosArquivosIds.length) {
+                        todosArquivosIds.forEach(arquivoId => removerArquivoAgendado(arquivoId));
+                    }
+
+                    setTimeout(() => {
+                        if (modalInstance) modalInstance.hide();
+                        window.arquivosAgendamento = {};
+                        window.empresasAgendamento = {};
+                        window.location.href = '/mensagens_agendadas';
+                    }, 900);
+                } else {
+                    alert(`❌ Erro no servidor: ${data && data.error ? data.error : 'Erro desconhecido'}`);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                console.error('Erro ao criar agendamento:', err);
+                alert('❌ Erro de conexão ao criar agendamento: ' + (err.message || err));
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+    }
+
+    // Resetar modal quando fechado
+    if (modalElement) {
+        modalElement.addEventListener('hidden.bs.modal', function () {
+            if (safeGet('modalLoading')) safeGet('modalLoading').style.display = 'block';
+            if (safeGet('agendamentoForm')) safeGet('agendamentoForm').style.display = 'none';
+            if (safeGet('confirmarAgendamento')) safeGet('confirmarAgendamento').style.display = 'none';
+            window.arquivosAgendamento = {};
+            window.empresasAgendamento = {};
+        });
+    }
+
+    console.log('envio.html: funcionalidades iniciais carregadas');
+});
+</script>
+
+<style>
+.card {
+    border-radius: 0.75rem;
+    transition: all 0.3s ease;
+}
+.cursor-pointer {
+    cursor: pointer;
+}
+.table th {
+    border-top: none;
+    font-weight: 600;
+    padding: 1rem 0.75rem;
+}
+.table td {
+    padding: 1rem 0.75rem;
+    vertical-align: middle;
+    transition: all 0.3s ease;
+}
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+.btn {
+    border-radius: 0.5rem;
+}
+.alert {
+    border-radius: 0.75rem;
+    border: none;
+}
+.modal-header {
+    border-bottom: 2px solid #0d6efd;
+}
+#documentos-selecionados {
+    max-height: 300px;
+    overflow-y: auto;
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    border: 1px solid #dee2e6;
+}
+.arquivo-agendado {
+    opacity: 0.85;
+    background-color: #fff3cd !important;
+}
+.badge-agendado {
+    background-color: #ffc107;
+    color: #000;
+}
+.fade-out {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+.slide-up {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s ease;
+}
+/* Estilo para linhas sendo removidas */
+.removing-row {
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: all 0.5s ease;
+}
+</style>
+{% endblock %}
